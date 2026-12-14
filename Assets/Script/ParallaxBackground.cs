@@ -4,14 +4,14 @@ public class ParallaxBackground : MonoBehaviour
 {
     private float posisiAwalX;
     public GameObject kamera;
-    
+
     [Range(0f, 1f)]
     public float efekParallax = 0.5f; // 0 = ikut kamera penuh (diam di layar), 1 = diam di tempat seperti tanah
 
     void Start()
     {
         posisiAwalX = transform.position.x;
-        
+
         // Otomatis mencari Main Camera jika lupa dimasukkan manual
         if (kamera == null)
         {
