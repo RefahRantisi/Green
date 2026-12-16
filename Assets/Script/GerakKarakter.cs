@@ -3,6 +3,11 @@ using UnityEngine.InputSystem;
 
 public class GerakKarakter : MonoBehaviour
 {
+    [Header("Status Item & UI")]
+    public bool punyaPerisai = false; // Awalnya terkunci
+    public bool punyaSenjata = false; // Awalnya terkunci (agar belum bisa keluarkan pedang/pistol)
+    private GameObject panelPetunjukPerisai; // Masukkan PanelPetunjukPerisai ke sini
+
     [Header("Pengaturan Gerak & Lompat")]
     public float kecepatan = 5f;
     public float kekuatanLompat = 14f;
@@ -40,35 +45,35 @@ public class GerakKarakter : MonoBehaviour
             posisiXTitikTembakAwal = Mathf.Abs(titikTembak.localPosition.x);
         }
 
+        // Pastikan awal scene tangan kosong dan layer perisai mati
+        modeSenjata = 0;
         AturLayerSenjata();
+        anim.SetLayerWeight(3, 0f);
     }
 
     void Update()
     {
         diTanah = Physics2D.OverlapCircle(cekTanah.position, radiusCek, layerTanah);
 
-        // 1. Cek Tombol Perisai (Tahan Klik Kanan Mouse atau tombol F)
+        // 1. Cek Tombol Perisai (HANYA JALAN JIKA punyaPerisai == true)
         bool tahanPerisai = false;
-        if (sisaWaktuSerang <= 0f && diTanah)
+        if (punyaPerisai && sisaWaktuSerang <= 0f && diTanah)
         {
             if (Mouse.current != null && Mouse.current.rightButton.isPressed) tahanPerisai = true;
             if (Keyboard.current != null && Keyboard.current.fKey.isPressed) tahanPerisai = true;
         }
 
-        // Jika status perisai berubah, nyalakan/matikan LayerPerisai (Layer ke-3)
         if (tahanPerisai != sedangPerisai)
         {
             sedangPerisai = tahanPerisai;
             anim.SetLayerWeight(3, sedangPerisai ? 1f : 0f);
 
-            // Putar ulang animasi angkat perisai dari frame awal setiap kali tombol ditekan
             if (sedangPerisai)
             {
                 anim.Play("shield", 3, 0f);
             }
         }
 
-        // Jika sedang menahan perisai, kunci jalan & lompat tapi tetap boleh menoleh kiri/kanan
         if (sedangPerisai)
         {
             rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
@@ -83,8 +88,8 @@ public class GerakKarakter : MonoBehaviour
             return;
         }
 
-        // 2. Ganti Senjata (Q = Pedang <-> Pistol, E = Tangan Kosong)
-        if (Keyboard.current != null && sisaWaktuSerang <= 0f)
+        // 2. Ganti Senjata (HANYA JALAN JIKA punyaSenjata == true)
+        if (punyaSenjata && Keyboard.current != null && sisaWaktuSerang <= 0f)
         {
             if (Keyboard.current.qKey.wasPressedThisFrame)
             {
@@ -191,6 +196,35 @@ public class GerakKarakter : MonoBehaviour
             anim.SetBool("isWalking", false);
         }
     }
+
+    // --- FUNGSI BARU UNTUK PERISAI & UI ---
+    public void BukaPerisai()
+    {
+        punyaPerisai = true;
+
+        // Cari Canvas di scene, lalu temukan PanelPetunjukPerisai di dalamnya (meski sedang nonaktif)
+        Canvas canvas = FindFirstObjectByType<Canvas>();
+        if (canvas != null)
+        {
+            Transform panelTransform = canvas.transform.Find("PanelPetunjukPerisai");
+            if (panelTransform != null)
+            {
+                panelPetunjukPerisai = panelTransform.gameObject;
+                panelPetunjukPerisai.SetActive(true);
+                Time.timeScale = 0f; // Pause game
+            }
+        }
+    }
+
+    public void TutupPetunjuk()
+    {
+        if (panelPetunjukPerisai != null)
+        {
+            panelPetunjukPerisai.SetActive(false);
+            Time.timeScale = 1f; // Lanjutkan game
+        }
+    }
+    // --------------------------------------
 
     void BalikArah(float gerakX)
     {
