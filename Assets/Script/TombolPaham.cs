@@ -1,25 +1,44 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;
 
 public class TombolPaham : MonoBehaviour
 {
+    public GameObject panelPetunjuk; // Tarik PanelPetunjukPerisai ke sini di Inspector
+
     void Start()
     {
-        // Otomatis hubungkan klik tombol ini ke fungsi TutupPetunjuk
         GetComponent<Button>().onClick.AddListener(KlikPaham);
     }
 
-    void KlikPaham()
+    void Update()
     {
-        // Cari Player yang sedang aktif di scene
-        GameObject player = GameObject.FindGameObjectWithTag("Player");
-        if (player != null)
+        // Cek input Keyboard (Spasi atau Enter)
+        bool tekanKeyboard = Keyboard.current != null &&
+                            (Keyboard.current.spaceKey.wasPressedThisFrame ||
+                             Keyboard.current.enterKey.wasPressedThisFrame ||
+                             Keyboard.current.numpadEnterKey.wasPressedThisFrame);
+
+        // Cek input Stik PS (Tombol Silang / X)
+        bool tekanStik = Gamepad.current != null && Gamepad.current.buttonSouth.wasPressedThisFrame;
+
+        if (tekanKeyboard || tekanStik)
         {
-            GerakKarakter scriptKarakter = player.GetComponent<GerakKarakter>();
-            if (scriptKarakter != null)
-            {
-                scriptKarakter.TutupPetunjuk();
-            }
+            KlikPaham();
         }
+    }
+
+    public void KlikPaham()
+    {
+        if (panelPetunjuk != null)
+        {
+            panelPetunjuk.SetActive(false);
+        }
+        else if (transform.parent != null)
+        {
+            transform.parent.gameObject.SetActive(false);
+        }
+
+        Time.timeScale = 1f;
     }
 }

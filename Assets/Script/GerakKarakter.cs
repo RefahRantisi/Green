@@ -6,7 +6,7 @@ public class GerakKarakter : MonoBehaviour
     [Header("Status Item & UI")]
     public bool punyaPerisai = false; // Awalnya terkunci
     public bool punyaSenjata = false; // Awalnya terkunci (agar belum bisa keluarkan pedang/pistol)
-    private GameObject panelPetunjukPerisai; // Masukkan PanelPetunjukPerisai ke sini
+    private GameObject panelPetunjukPerisai;
 
     [Header("Pengaturan Gerak & Lompat")]
     public float kecepatan = 5f;
@@ -45,7 +45,9 @@ public class GerakKarakter : MonoBehaviour
             posisiXTitikTembakAwal = Mathf.Abs(titikTembak.localPosition.x);
         }
 
-        // Pastikan awal scene tangan kosong dan layer perisai mati
+        // MUAT STATUS PERISAI YANG SUDAH DISIMPAN (1 = Punya, 0 = Belum)
+        punyaPerisai = PlayerPrefs.GetInt("StatusPunyaPerisai", 0) == 1;
+
         modeSenjata = 0;
         AturLayerSenjata();
         anim.SetLayerWeight(3, 0f);
@@ -54,13 +56,15 @@ public class GerakKarakter : MonoBehaviour
     void Update()
     {
         diTanah = Physics2D.OverlapCircle(cekTanah.position, radiusCek, layerTanah);
+        Gamepad stik = Gamepad.current;
 
-        // 1. Cek Tombol Perisai (HANYA JALAN JIKA punyaPerisai == true)
+        // 1. Cek Tombol Perisai (Keyboard F / Klik Kanan ATAU Stik L1 / L2)
         bool tahanPerisai = false;
         if (punyaPerisai && sisaWaktuSerang <= 0f && diTanah)
         {
             if (Mouse.current != null && Mouse.current.rightButton.isPressed) tahanPerisai = true;
             if (Keyboard.current != null && Keyboard.current.fKey.isPressed) tahanPerisai = true;
+            if (stik != null && (stik.leftShoulder.isPressed || stik.leftTrigger.isPressed)) tahanPerisai = true;
         }
 
         if (tahanPerisai != sedangPerisai)
@@ -74,6 +78,7 @@ public class GerakKarakter : MonoBehaviour
             }
         }
 
+        // Jika sedang menahan perisai, kunci jalan & lompat tapi tetap boleh menoleh kiri/kanan
         if (sedangPerisai)
         {
             rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
@@ -85,23 +90,46 @@ public class GerakKarakter : MonoBehaviour
                 if (Keyboard.current.aKey.isPressed || Keyboard.current.leftArrowKey.isPressed) BalikArah(-1f);
                 else if (Keyboard.current.dKey.isPressed || Keyboard.current.rightArrowKey.isPressed) BalikArah(1f);
             }
+            if (stik != null)
+            {
+                float stikX = stik.leftStick.x.ReadValue();
+                if (stikX < -0.2f || stik.dpad.left.isPressed) BalikArah(-1f);
+                else if (stikX > 0.2f || stik.dpad.right.isPressed) BalikArah(1f);
+            }
             return;
         }
 
-        // 2. Ganti Senjata (HANYA JALAN JIKA punyaSenjata == true)
-        if (punyaSenjata && Keyboard.current != null && sisaWaktuSerang <= 0f)
+        // 2. Ganti Senjata (Keyboard Q/E ATAU Stik Segitiga/R1 & Bulat)
+        if (punyaSenjata && sisaWaktuSerang <= 0f)
         {
-            if (Keyboard.current.qKey.wasPressedThisFrame)
+            if (Keyboard.current != null)
             {
-                if (modeSenjata == 1) modeSenjata = 2;
-                else modeSenjata = 1;
-                AturLayerSenjata();
+                if (Keyboard.current.qKey.wasPressedThisFrame)
+                {
+                    modeSenjata = (modeSenjata == 1) ? 2 : 1;
+                    AturLayerSenjata();
+                }
+
+                if (Keyboard.current.eKey.wasPressedThisFrame)
+                {
+                    modeSenjata = 0;
+                    AturLayerSenjata();
+                }
             }
 
-            if (Keyboard.current.eKey.wasPressedThisFrame)
+            if (stik != null)
             {
-                modeSenjata = 0;
-                AturLayerSenjata();
+                if (stik.buttonNorth.wasPressedThisFrame || stik.rightShoulder.wasPressedThisFrame)
+                {
+                    modeSenjata = (modeSenjata == 1) ? 2 : 1;
+                    AturLayerSenjata();
+                }
+
+                if (stik.buttonEast.wasPressedThisFrame)
+                {
+                    modeSenjata = 0;
+                    AturLayerSenjata();
+                }
             }
         }
 
@@ -119,6 +147,7 @@ public class GerakKarakter : MonoBehaviour
         bool tombolSerangDitekan = false;
         bool tahanMerunduk = false;
 
+        // Baca Input Keyboard
         if (Keyboard.current != null)
         {
             if (Keyboard.current.aKey.isPressed || Keyboard.current.leftArrowKey.isPressed) gerakX = -1f;
@@ -140,9 +169,33 @@ public class GerakKarakter : MonoBehaviour
             }
         }
 
+        // Baca Input Mouse
         if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
         {
             tombolSerangDitekan = true;
+        }
+
+        // Baca Input Stik PS (Gamepad)
+        if (stik != null)
+        {
+            float stikX = stik.leftStick.x.ReadValue();
+            if (stikX < -0.2f || stik.dpad.left.isPressed) gerakX = -1f;
+            else if (stikX > 0.2f || stik.dpad.right.isPressed) gerakX = 1f;
+
+            if (stik.buttonSouth.wasPressedThisFrame) // Tombol Silang (X)
+            {
+                tombolLompatDitekan = true;
+            }
+
+            if ((stik.leftStick.y.ReadValue() < -0.5f || stik.dpad.down.isPressed) && modeSenjata == 0 && diTanah)
+            {
+                tahanMerunduk = true;
+            }
+
+            if (stik.buttonWest.wasPressedThisFrame || stik.rightTrigger.wasPressedThisFrame) // Tombol Kotak / R2
+            {
+                tombolSerangDitekan = true;
+            }
         }
 
         // 4. Jalankan Serangan
@@ -202,7 +255,10 @@ public class GerakKarakter : MonoBehaviour
     {
         punyaPerisai = true;
 
-        // Cari Canvas di scene, lalu temukan PanelPetunjukPerisai di dalamnya (meski sedang nonaktif)
+        // SIMPAN STATUS PERISAI AGAR TERBAWA KE SCENE SELANJUTNYA
+        PlayerPrefs.SetInt("StatusPunyaPerisai", 1);
+        PlayerPrefs.Save();
+
         Canvas canvas = FindFirstObjectByType<Canvas>();
         if (canvas != null)
         {
@@ -211,7 +267,7 @@ public class GerakKarakter : MonoBehaviour
             {
                 panelPetunjukPerisai = panelTransform.gameObject;
                 panelPetunjukPerisai.SetActive(true);
-                Time.timeScale = 0f; // Pause game
+                Time.timeScale = 0f;
             }
         }
     }
