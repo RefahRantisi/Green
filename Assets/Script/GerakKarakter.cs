@@ -182,7 +182,7 @@ public class GerakKarakter : MonoBehaviour
             if (stikX < -0.2f || stik.dpad.left.isPressed) gerakX = -1f;
             else if (stikX > 0.2f || stik.dpad.right.isPressed) gerakX = 1f;
 
-            if (stik.buttonSouth.wasPressedThisFrame) // Tombol Silang (X)
+            if (stik.buttonNorth.wasPressedThisFrame) // Tombol Silang (X)
             {
                 tombolLompatDitekan = true;
             }

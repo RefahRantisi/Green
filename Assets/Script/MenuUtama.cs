@@ -43,7 +43,7 @@ public class MenuUtama : MonoBehaviour
             if (Gamepad.current.dpad.down.wasPressedThisFrame || Gamepad.current.leftStick.down.wasPressedThisFrame)
                 tekanBawah = true;
 
-            if (Gamepad.current.buttonSouth.wasPressedThisFrame && terpilihSaatIni != null)
+            if (Gamepad.current.buttonNorth.wasPressedThisFrame && terpilihSaatIni != null)
             {
                 terpilihSaatIni.GetComponent<Button>()?.onClick.Invoke();
             }

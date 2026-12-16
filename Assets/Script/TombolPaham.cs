@@ -20,7 +20,7 @@ public class TombolPaham : MonoBehaviour
                              Keyboard.current.numpadEnterKey.wasPressedThisFrame);
 
         // Cek input Stik PS (Tombol Silang / X)
-        bool tekanStik = Gamepad.current != null && Gamepad.current.buttonSouth.wasPressedThisFrame;
+        bool tekanStik = Gamepad.current != null && Gamepad.current.buttonWest.wasPressedThisFrame;
 
         if (tekanKeyboard || tekanStik)
         {
