@@ -35,7 +35,7 @@ public class MenuUtama : MonoBehaviour
             }
         }
 
-        // 2. Cek Input dari Stik PS (TARUH DI SINI)
+        // 2. Cek Input dari Stik PS (Tombol X / buttonWest)
         if (Gamepad.current != null)
         {
             if (Gamepad.current.dpad.up.wasPressedThisFrame || Gamepad.current.leftStick.up.wasPressedThisFrame)
@@ -43,7 +43,7 @@ public class MenuUtama : MonoBehaviour
             if (Gamepad.current.dpad.down.wasPressedThisFrame || Gamepad.current.leftStick.down.wasPressedThisFrame)
                 tekanBawah = true;
 
-            if (Gamepad.current.buttonNorth.wasPressedThisFrame && terpilihSaatIni != null)
+            if (Gamepad.current.buttonWest.wasPressedThisFrame && terpilihSaatIni != null)
             {
                 terpilihSaatIni.GetComponent<Button>()?.onClick.Invoke();
             }
@@ -73,7 +73,16 @@ public class MenuUtama : MonoBehaviour
         PlayerPrefs.Save();
 
         Time.timeScale = 1f;
-        SceneManager.LoadScene(namaSceneGame);
+
+        // Panggil layar loading saat pindah ke Sceneawal
+        if (PengaturLoading.Instance != null)
+        {
+            PengaturLoading.Instance.PindahScene(namaSceneGame);
+        }
+        else
+        {
+            SceneManager.LoadScene(namaSceneGame);
+        }
     }
 
     public void KeluarGame()
