@@ -23,10 +23,16 @@ public class NyawaPlayer : MonoBehaviour
     public bool perisaiPecah = false;
     public float waktuReloadPerisai = 6f;
     public float durasiAnimasiPecah = 0.5f;
+    [Tooltip("Jeda minimal antar serangan yang dihitung, supaya satu sentuhan monster tidak langsung menghabiskan 5 ketahanan.")]
+    public float jedaAntarTangkis = 0.5f;
 
-    [Header("Nama State di LayerPerisai")]
-    public string namaAnimasiPerisai = "Shield";
-    public string namaAnimasiPecah = "shield_break";
+    [Header("Sprite Retak Perisai (firefighter_shield_01 sampai _10, urut!)")]
+    [Tooltip("Isi 10 sprite: Element 0 = firefighter_shield_01 ... Element 9 = firefighter_shield_10")]
+    public Sprite[] spriteShieldRetak;
+    [Tooltip("Frame yang dipakai setelah 0,1,2,3,4 serangan ditangkis. Angka 0 = firefighter_shield_01.")]
+    public int[] urutanFrameRetak = { 0, 2, 3, 5, 6 };
+    [Tooltip("Frame animasi hancur saat serangan ke-5.")]
+    public int[] urutanFramePecah = { 7, 8, 9 };
 
     [Header("Efek Suara (Opsional)")]
     public AudioClip suaraPerisaiPecah;
@@ -38,10 +44,19 @@ public class NyawaPlayer : MonoBehaviour
     public float kecepatanKedip = 0.1f;
     private bool sedangKebal = false;
 
+    [Header("Tes di Editor")]
+    [Tooltip("Saat Play di Unity Editor, tekan H untuk pura-pura kena serangan 20 damage.")]
+    public bool tesTombolH = true;
+
+    // Dibaca oleh GerakKarakter: true selama animasi perisai hancur main
+    public bool SedangAnimasiPecah { get; private set; }
+
     private SpriteRenderer spriteRenderer;
-    private Animator anim;
     private AudioSource audioSource;
+    private GerakKarakter gerak;
     private Color warnaAsli;
+    private int frameTampilPecah = -1;
+    private float tangkisBerikutnya = 0f;
 
     void Start()
     {
@@ -49,44 +64,54 @@ public class NyawaPlayer : MonoBehaviour
         sisaKetahananPerisai = ketahananPerisaiMax;
 
         spriteRenderer = GetComponent<SpriteRenderer>();
-        anim = GetComponent<Animator>();
         audioSource = GetComponent<AudioSource>();
+        gerak = GetComponent<GerakKarakter>();
         warnaAsli = spriteRenderer.color;
 
         PerbaruiUIHealthBar();
         PerbaruiUIShieldBar();
     }
 
+    void Update()
+    {
+#if UNITY_EDITOR
+        if (tesTombolH && Keyboard.current != null && Keyboard.current.hKey.wasPressedThisFrame)
+        {
+            TerimaDamage(20);
+        }
+#endif
+    }
+
+    // LateUpdate jalan SETELAH Animator, jadi sprite retak menimpa animasi perisai
+    void LateUpdate()
+    {
+        PerbaruiVisualRetakPerisai();
+    }
+
     public void TerimaDamage(int damage)
     {
-        if (sedangKebal) return;
+        if (sedangKebal || SedangAnimasiPecah) return;
 
-        bool sedangPerisai = false;
-        if (!perisaiPecah)
-        {
-            if (Mouse.current != null && Mouse.current.rightButton.isPressed) sedangPerisai = true;
-            if (Keyboard.current != null && Keyboard.current.fKey.isPressed) sedangPerisai = true;
-        }
+        // Perisai menahan hanya kalau pemain sedang benar-benar mengangkat perisai
+        bool menangkis = !perisaiPecah && gerak != null && gerak.SedangPerisai;
 
-        if (sedangPerisai)
+        if (menangkis)
         {
+            if (Time.time < tangkisBerikutnya) return;
+            tangkisBerikutnya = Time.time + jedaAntarTangkis;
+
             sisaKetahananPerisai--;
             PerbaruiUIShieldBar();
 
             if (sisaKetahananPerisai <= 0)
             {
+                sisaKetahananPerisai = 0;
                 perisaiPecah = true;
                 StartCoroutine(ProsesPecahDanReloadPerisai());
             }
-            else
+            else if (audioSource != null && suaraTangkis != null)
             {
-                // Pindahkan frame animasi Shield di karakter sesuai tingkat keretakan!
-                PerbaruiVisualRetakPerisai();
-
-                if (audioSource != null && suaraTangkis != null)
-                {
-                    audioSource.PlayOneShot(suaraTangkis);
-                }
+                audioSource.PlayOneShot(suaraTangkis);
             }
             return;
         }
@@ -106,14 +131,32 @@ public class NyawaPlayer : MonoBehaviour
         }
     }
 
-    // Mengunci frame klip "Shield" sesuai sisa ketahanan (0.0 = utuh, 0.8 = hampir pecah)
+    // Menampilkan sprite retak sesuai jumlah serangan yang sudah ditangkis.
+    // 0 serangan = biarkan animasi "shield" di Animator yang main.
     public void PerbaruiVisualRetakPerisai()
     {
-        if (anim == null || perisaiPecah) return;
+        if (spriteRenderer == null || spriteShieldRetak == null || spriteShieldRetak.Length == 0) return;
 
-        float progresRetak = (float)(ketahananPerisaiMax - sisaKetahananPerisai) / ketahananPerisaiMax;
-        anim.Play(namaAnimasiPerisai, 2, progresRetak);
-        anim.speed = 1f;
+        int frame = -1;
+
+        if (SedangAnimasiPecah)
+        {
+            frame = frameTampilPecah;
+        }
+        else if (!perisaiPecah && gerak != null && gerak.SedangPerisai)
+        {
+            int jumlahDitangkis = ketahananPerisaiMax - sisaKetahananPerisai;
+            if (jumlahDitangkis > 0 && urutanFrameRetak != null && urutanFrameRetak.Length > 0)
+            {
+                int tahap = Mathf.Clamp(jumlahDitangkis, 0, urutanFrameRetak.Length - 1);
+                frame = urutanFrameRetak[tahap];
+            }
+        }
+
+        if (frame >= 0 && frame < spriteShieldRetak.Length && spriteShieldRetak[frame] != null)
+        {
+            spriteRenderer.sprite = spriteShieldRetak[frame];
+        }
     }
 
     void PerbaruiUIHealthBar()
@@ -152,31 +195,36 @@ public class NyawaPlayer : MonoBehaviour
 
     IEnumerator ProsesPecahDanReloadPerisai()
     {
+        SedangAnimasiPecah = true;
+
         if (audioSource != null && suaraPerisaiPecah != null)
         {
             audioSource.PlayOneShot(suaraPerisaiPecah);
         }
 
-        // Langsung paksa putar klip shield_break dari awal (0f)
-        if (anim != null)
+        // Mainkan frame hancur satu per satu (sprite ditimpa di LateUpdate)
+        int jumlahFrame = (urutanFramePecah != null) ? urutanFramePecah.Length : 0;
+        if (jumlahFrame > 0)
         {
-            anim.SetLayerWeight(2, 1f);
-            anim.Play(namaAnimasiPecah, 2, 0f);
+            float jedaFrame = durasiAnimasiPecah / jumlahFrame;
+            for (int i = 0; i < jumlahFrame; i++)
+            {
+                frameTampilPecah = urutanFramePecah[i];
+                yield return new WaitForSeconds(jedaFrame);
+            }
+        }
+        else
+        {
+            yield return new WaitForSeconds(durasiAnimasiPecah);
         }
 
-        yield return new WaitForSeconds(durasiAnimasiPecah);
-
-        // Matikan LayerPerisai dan kembalikan posisinya ke Shield utuh (0f) untuk nanti setelah reload
-        if (anim != null)
-        {
-            anim.Play(namaAnimasiPerisai, 2, 0f);
-            anim.SetLayerWeight(2, 0f);
-        }
+        SedangAnimasiPecah = false;
+        frameTampilPecah = -1;
 
         float sisaWaktuReload = Mathf.Max(0f, waktuReloadPerisai - durasiAnimasiPecah);
         yield return new WaitForSeconds(sisaWaktuReload);
 
-        // Perisai penuh kembali setelah 6 detik!
+        // Perisai penuh kembali setelah reload
         sisaKetahananPerisai = ketahananPerisaiMax;
         perisaiPecah = false;
         PerbaruiUIShieldBar();
