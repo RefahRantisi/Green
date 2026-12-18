@@ -3,15 +3,20 @@ using UnityEngine.InputSystem;
 
 public class GerakKarakter : MonoBehaviour
 {
+    [Header("Status Item & UI")]
+    public bool punyaPerisai = false; // Awalnya terkunci
+    public bool punyaSenjata = false; // Awalnya terkunci (agar belum bisa keluarkan pedang/pistol)
+    private GameObject panelPetunjukPerisai;
+
     [Header("Pengaturan Gerak & Lompat")]
     public float kecepatan = 5f;
     public float kekuatanLompat = 14f;
 
-    [Header("Pengaturan Pistol & Tembak")]
+    [Header("Pengaturan Serang")]
+    public float durasiSerangPedang = 0.4f;
     public float durasiTembakPistol = 0.25f;
     public GameObject prefabPeluru;
     public Transform titikTembak;
-    public float tinggiTembakJongkok = -0.35f;
     private float sisaWaktuSerang = 0f;
 
     [Header("Deteksi Tanah")]
@@ -24,12 +29,10 @@ public class GerakKarakter : MonoBehaviour
     private Rigidbody2D rb;
 
     private bool diTanah;
-    private bool pakaiPistol = false;
+    private int modeSenjata = 0; // 0 = Tangan Kosong, 1 = Pedang, 2 = Pistol
     private bool sedangMerunduk = false;
     private bool sedangPerisai = false;
-
     private float posisiXTitikTembakAwal;
-    private float posisiYTitikTembakAwal;
 
     void Start()
     {
@@ -40,69 +43,97 @@ public class GerakKarakter : MonoBehaviour
         if (titikTembak != null)
         {
             posisiXTitikTembakAwal = Mathf.Abs(titikTembak.localPosition.x);
-            posisiYTitikTembakAwal = titikTembak.localPosition.y;
         }
 
+        // MUAT STATUS PERISAI YANG SUDAH DISIMPAN (1 = Punya, 0 = Belum)
+        punyaPerisai = PlayerPrefs.GetInt("StatusPunyaPerisai", 0) == 1;
+
+        modeSenjata = 0;
         AturLayerSenjata();
+        anim.SetLayerWeight(3, 0f);
     }
 
     void Update()
     {
         diTanah = Physics2D.OverlapCircle(cekTanah.position, radiusCek, layerTanah);
+        Gamepad stik = Gamepad.current;
 
-        // 1. Cek Tombol Perisai
+        // 1. Cek Tombol Perisai (Keyboard F / Klik Kanan ATAU Stik L1 / L2)
         bool tahanPerisai = false;
-        if (sisaWaktuSerang <= 0f && diTanah)
+        if (punyaPerisai && sisaWaktuSerang <= 0f && diTanah)
         {
             if (Mouse.current != null && Mouse.current.rightButton.isPressed) tahanPerisai = true;
             if (Keyboard.current != null && Keyboard.current.fKey.isPressed) tahanPerisai = true;
+            if (stik != null && (stik.leftShoulder.isPressed || stik.leftTrigger.isPressed)) tahanPerisai = true;
         }
 
         if (tahanPerisai != sedangPerisai)
         {
             sedangPerisai = tahanPerisai;
-            anim.SetLayerWeight(2, sedangPerisai ? 1f : 0f);
-            if (sedangPerisai) anim.Play("shield", 2, 0f);
+            anim.SetLayerWeight(3, sedangPerisai ? 1f : 0f);
+
+            if (sedangPerisai)
+            {
+                anim.Play("shield", 3, 0f);
+            }
         }
 
+        // Jika sedang menahan perisai, kunci jalan & lompat tapi tetap boleh menoleh kiri/kanan
         if (sedangPerisai)
         {
             rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
             anim.SetBool("isWalking", false);
             anim.SetBool("isJumping", false);
-            anim.SetBool("isCrouching", false);
 
             if (Keyboard.current != null)
             {
                 if (Keyboard.current.aKey.isPressed || Keyboard.current.leftArrowKey.isPressed) BalikArah(-1f);
                 else if (Keyboard.current.dKey.isPressed || Keyboard.current.rightArrowKey.isPressed) BalikArah(1f);
             }
+            if (stik != null)
+            {
+                float stikX = stik.leftStick.x.ReadValue();
+                if (stikX < -0.2f || stik.dpad.left.isPressed) BalikArah(-1f);
+                else if (stikX > 0.2f || stik.dpad.right.isPressed) BalikArah(1f);
+            }
             return;
         }
 
-        // 2. SELALU baca status jongkok (S) terlebih dahulu agar tidak ter-reset saat menembak!
-        bool tahanMerunduk = false;
-        if (Keyboard.current != null && (Keyboard.current.sKey.isPressed || Keyboard.current.downArrowKey.isPressed) && diTanah)
+        // 2. Ganti Senjata (Keyboard Q/E ATAU Stik Segitiga/R1 & Bulat)
+        if (punyaSenjata && sisaWaktuSerang <= 0f)
         {
-            tahanMerunduk = true;
-        }
-        sedangMerunduk = tahanMerunduk;
-        anim.SetBool("isCrouching", sedangMerunduk);
+            if (Keyboard.current != null)
+            {
+                if (Keyboard.current.qKey.wasPressedThisFrame)
+                {
+                    modeSenjata = (modeSenjata == 1) ? 2 : 1;
+                    AturLayerSenjata();
+                }
 
-        if (titikTembak != null)
-        {
-            float targetY = sedangMerunduk ? (posisiYTitikTembakAwal + tinggiTembakJongkok) : posisiYTitikTembakAwal;
-            titikTembak.localPosition = new Vector3(titikTembak.localPosition.x, targetY, 0f);
+                if (Keyboard.current.eKey.wasPressedThisFrame)
+                {
+                    modeSenjata = 0;
+                    AturLayerSenjata();
+                }
+            }
+
+            if (stik != null)
+            {
+                if (stik.buttonNorth.wasPressedThisFrame || stik.rightShoulder.wasPressedThisFrame)
+                {
+                    modeSenjata = (modeSenjata == 1) ? 2 : 1;
+                    AturLayerSenjata();
+                }
+
+                if (stik.buttonEast.wasPressedThisFrame)
+                {
+                    modeSenjata = 0;
+                    AturLayerSenjata();
+                }
+            }
         }
 
-        // 3. Tombol Ganti Mode (Q)
-        if (Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame && sisaWaktuSerang <= 0f)
-        {
-            pakaiPistol = !pakaiPistol;
-            AturLayerSenjata();
-        }
-
-        // 4. Kunci gerakan horizontal saat sedang menembak (tapi status jongkok di atas tetap terjaga)
+        // 3. Kunci gerakan jika sedang mengayunkan pedang atau menembak
         if (sisaWaktuSerang > 0f)
         {
             sisaWaktuSerang -= Time.deltaTime;
@@ -113,8 +144,10 @@ public class GerakKarakter : MonoBehaviour
 
         float gerakX = 0f;
         bool tombolLompatDitekan = false;
-        bool tombolTembakDitekan = false;
+        bool tombolSerangDitekan = false;
+        bool tahanMerunduk = false;
 
+        // Baca Input Keyboard
         if (Keyboard.current != null)
         {
             if (Keyboard.current.aKey.isPressed || Keyboard.current.leftArrowKey.isPressed) gerakX = -1f;
@@ -125,30 +158,66 @@ public class GerakKarakter : MonoBehaviour
                 tombolLompatDitekan = true;
             }
 
+            if ((Keyboard.current.sKey.isPressed || Keyboard.current.downArrowKey.isPressed) && modeSenjata == 0 && diTanah)
+            {
+                tahanMerunduk = true;
+            }
+
             if (Keyboard.current.jKey.wasPressedThisFrame || Keyboard.current.kKey.wasPressedThisFrame)
             {
-                tombolTembakDitekan = true;
+                tombolSerangDitekan = true;
             }
         }
 
+        // Baca Input Mouse
         if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
         {
-            tombolTembakDitekan = true;
+            tombolSerangDitekan = true;
         }
 
-        // 5. Jalankan Tembakan Pistol
-        if (tombolTembakDitekan && pakaiPistol)
+        // Baca Input Stik PS (Gamepad)
+        if (stik != null)
+        {
+            float stikX = stik.leftStick.x.ReadValue();
+            if (stikX < -0.2f || stik.dpad.left.isPressed) gerakX = -1f;
+            else if (stikX > 0.2f || stik.dpad.right.isPressed) gerakX = 1f;
+
+            if (stik.buttonNorth.wasPressedThisFrame) // Tombol Silang (X)
+            {
+                tombolLompatDitekan = true;
+            }
+
+            if ((stik.leftStick.y.ReadValue() < -0.5f || stik.dpad.down.isPressed) && modeSenjata == 0 && diTanah)
+            {
+                tahanMerunduk = true;
+            }
+
+            if (stik.buttonWest.wasPressedThisFrame || stik.rightTrigger.wasPressedThisFrame) // Tombol Kotak / R2
+            {
+                tombolSerangDitekan = true;
+            }
+        }
+
+        // 4. Jalankan Serangan
+        if (tombolSerangDitekan && modeSenjata != 0)
         {
             anim.SetTrigger("attack");
-            sisaWaktuSerang = durasiTembakPistol;
-            TembakPeluru();
+            sisaWaktuSerang = (modeSenjata == 1) ? durasiSerangPedang : durasiTembakPistol;
+
+            if (modeSenjata == 2)
+            {
+                TembakPeluru();
+            }
 
             rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
             anim.SetBool("isWalking", false);
             return;
         }
 
-        // 6. Jika sedang merunduk (dan tidak menembak), diam di tempat
+        // 5. Atur Merunduk
+        sedangMerunduk = tahanMerunduk;
+        anim.SetBool("isCrouching", sedangMerunduk);
+
         if (sedangMerunduk)
         {
             rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
@@ -158,16 +227,16 @@ public class GerakKarakter : MonoBehaviour
             return;
         }
 
-        // 7. Gerak Horizontal Normal
+        // 6. Gerak Horizontal Normal
         rb.linearVelocity = new Vector2(gerakX * kecepatan, rb.linearVelocity.y);
 
-        // 8. Lompat
+        // 7. Lompat
         if (tombolLompatDitekan && diTanah)
         {
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, kekuatanLompat);
         }
 
-        // 9. Update animasi jalan, lompat, dan arah hadap
+        // 8. Update animasi jalan, lompat, dan arah hadap
         anim.SetBool("isJumping", !diTanah);
 
         if (gerakX != 0)
@@ -180,6 +249,38 @@ public class GerakKarakter : MonoBehaviour
             anim.SetBool("isWalking", false);
         }
     }
+
+    // --- FUNGSI BARU UNTUK PERISAI & UI ---
+    public void BukaPerisai()
+    {
+        punyaPerisai = true;
+
+        // SIMPAN STATUS PERISAI AGAR TERBAWA KE SCENE SELANJUTNYA
+        PlayerPrefs.SetInt("StatusPunyaPerisai", 1);
+        PlayerPrefs.Save();
+
+        Canvas canvas = FindFirstObjectByType<Canvas>();
+        if (canvas != null)
+        {
+            Transform panelTransform = canvas.transform.Find("PanelPetunjukPerisai");
+            if (panelTransform != null)
+            {
+                panelPetunjukPerisai = panelTransform.gameObject;
+                panelPetunjukPerisai.SetActive(true);
+                Time.timeScale = 0f;
+            }
+        }
+    }
+
+    public void TutupPetunjuk()
+    {
+        if (panelPetunjukPerisai != null)
+        {
+            panelPetunjukPerisai.SetActive(false);
+            Time.timeScale = 1f; // Lanjutkan game
+        }
+    }
+    // --------------------------------------
 
     void BalikArah(float gerakX)
     {
@@ -213,6 +314,7 @@ public class GerakKarakter : MonoBehaviour
 
     void AturLayerSenjata()
     {
-        anim.SetLayerWeight(1, pakaiPistol ? 1f : 0f);
+        anim.SetLayerWeight(1, modeSenjata == 1 ? 1f : 0f);
+        anim.SetLayerWeight(2, modeSenjata == 2 ? 1f : 0f);
     }
 }
