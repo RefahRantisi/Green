@@ -1,14 +1,21 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+// Nilainya sama dengan modeSenjata di GerakKarakter: 1 = pedang, 2 = pistol
+public enum JenisSenjata { Pedang = 1, Pistol = 2 }
+
 public class GerakKarakter : MonoBehaviour
 {
     [Header("Status Item & UI")]
-    [Tooltip("Centang untuk tes: pedang, pistol, dan perisai langsung bisa dipakai tanpa harus mengambil item.")]
-    public bool bukaSemuaItemDariAwal = true;
+    [Tooltip("Centang hanya untuk tes di scene biasa. MATIKAN di Sceneawal (scene tutorial).")]
+    public bool bukaSemuaItemDariAwal = false;
     public bool punyaPerisai = false; // Terkunci sampai item perisai diambil
-    public bool punyaSenjata = false; // Terkunci sampai item senjata diambil
+    public bool punyaPistol = false;  // Terkunci sampai item pistol diambil
+    public bool punyaPedang = false;  // Terkunci sampai item pedang diambil
     private GameObject panelPetunjukPerisai;
+
+    // Dipertahankan agar script lain yang membaca punyaSenjata tidak error
+    public bool punyaSenjata { get { return punyaPistol || punyaPedang; } }
 
     [Header("Indeks Layer Animator (Base = 0, LayerPistol = 1, LayerPerisai = 2)")]
     public int layerPistol = 1;
@@ -32,6 +39,14 @@ public class GerakKarakter : MonoBehaviour
     public float radiusCek = 0.25f;
     public LayerMask layerTanah;
 
+    // Dipakai TutorialManager untuk tahu apa yang sudah dicoba pemain
+    public event System.Action OnMaju;
+    public event System.Action OnMundur;
+    public event System.Action OnLompat;
+    public event System.Action OnPistolKeluar;
+    public event System.Action OnTembak;
+    public event System.Action OnPerisaiAngkat;
+
     private Animator anim;
     private SpriteRenderer spriteRenderer;
     private Rigidbody2D rb;
@@ -44,7 +59,7 @@ public class GerakKarakter : MonoBehaviour
     private float posisiXTitikTembakAwal;
 
     // Dibaca oleh NyawaPlayer untuk tahu apakah serangan sedang ditahan perisai
-    public bool SedangPerisai => sedangPerisai;
+    public bool SedangPerisai { get { return sedangPerisai; } }
 
     void Start()
     {
@@ -61,13 +76,15 @@ public class GerakKarakter : MonoBehaviour
         if (bukaSemuaItemDariAwal)
         {
             punyaPerisai = true;
-            punyaSenjata = true;
+            punyaPistol = true;
+            punyaPedang = true;
         }
         else
         {
             // Muat status yang sudah disimpan (1 = Punya, 0 = Belum)
             punyaPerisai = PlayerPrefs.GetInt("StatusPunyaPerisai", 0) == 1;
-            if (PlayerPrefs.GetInt("StatusPunyaSenjata", 0) == 1) punyaSenjata = true;
+            punyaPistol = PlayerPrefs.GetInt("StatusPunyaPistol", 0) == 1;
+            punyaPedang = PlayerPrefs.GetInt("StatusPunyaPedang", 0) == 1;
         }
 
         modeSenjata = 0;
@@ -77,6 +94,9 @@ public class GerakKarakter : MonoBehaviour
 
     void Update()
     {
+        // Game sedang di-pause (panel petunjuk perisai): jangan baca input
+        if (Time.timeScale == 0f) return;
+
         diTanah = Physics2D.OverlapCircle(cekTanah.position, radiusCek, layerTanah);
         Gamepad stik = Gamepad.current;
 
@@ -106,6 +126,7 @@ public class GerakKarakter : MonoBehaviour
             if (sedangPerisai)
             {
                 MainkanAnimasiPerisai();
+                if (OnPerisaiAngkat != null) OnPerisaiAngkat();
             }
         }
 
@@ -130,21 +151,19 @@ public class GerakKarakter : MonoBehaviour
             return;
         }
 
-        // 2. Ganti Senjata (Keyboard Q/E ATAU Stik Segitiga/R1 & Bulat)
+        // 2. Ganti Senjata (Keyboard Q; E = simpan senjata ATAU Stik Segitiga/R1; Stik Bulat = simpan senjata)
         if (punyaSenjata && sisaWaktuSerang <= 0f)
         {
             if (Keyboard.current != null)
             {
                 if (Keyboard.current.qKey.wasPressedThisFrame)
                 {
-                    modeSenjata = (modeSenjata == 1) ? 2 : 1;
-                    AturLayerSenjata();
+                    GantiSenjata();
                 }
 
                 if (Keyboard.current.eKey.wasPressedThisFrame)
                 {
-                    modeSenjata = 0;
-                    AturLayerSenjata();
+                    UbahSenjata(0);
                 }
             }
 
@@ -152,14 +171,12 @@ public class GerakKarakter : MonoBehaviour
             {
                 if (stik.buttonNorth.wasPressedThisFrame || stik.rightShoulder.wasPressedThisFrame)
                 {
-                    modeSenjata = (modeSenjata == 1) ? 2 : 1;
-                    AturLayerSenjata();
+                    GantiSenjata();
                 }
 
                 if (stik.buttonEast.wasPressedThisFrame)
                 {
-                    modeSenjata = 0;
-                    AturLayerSenjata();
+                    UbahSenjata(0);
                 }
             }
         }
@@ -213,7 +230,7 @@ public class GerakKarakter : MonoBehaviour
             if (stikX < -0.2f || stik.dpad.left.isPressed) gerakX = -1f;
             else if (stikX > 0.2f || stik.dpad.right.isPressed) gerakX = 1f;
 
-            if (stik.buttonNorth.wasPressedThisFrame)
+            if (stik.buttonSouth.wasPressedThisFrame) // Tombol Silang (X)
             {
                 tombolLompatDitekan = true;
             }
@@ -237,6 +254,7 @@ public class GerakKarakter : MonoBehaviour
 
             if (modeSenjata == 2)
             {
+                if (OnTembak != null) OnTembak();
                 TembakPeluru();
             }
 
@@ -261,10 +279,14 @@ public class GerakKarakter : MonoBehaviour
         // 6. Gerak Horizontal Normal
         rb.linearVelocity = new Vector2(gerakX * kecepatan, rb.linearVelocity.y);
 
+        if (gerakX > 0f) { if (OnMaju != null) OnMaju(); }
+        else if (gerakX < 0f) { if (OnMundur != null) OnMundur(); }
+
         // 7. Lompat
         if (tombolLompatDitekan && diTanah)
         {
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, kekuatanLompat);
+            if (OnLompat != null) OnLompat();
         }
 
         // 8. Update animasi jalan, lompat, dan arah hadap
@@ -294,34 +316,60 @@ public class GerakKarakter : MonoBehaviour
         anim.Play(hash, layerPerisai, 0f);
     }
 
-    // --- FUNGSI UNTUK ITEM & UI ---
+    // --- FUNGSI ITEM & UI ---
     public void BukaPerisai()
     {
         punyaPerisai = true;
 
-        // SIMPAN STATUS PERISAI AGAR TERBAWA KE SCENE SELANJUTNYA
+        // Simpan status agar terbawa ke scene selanjutnya
         PlayerPrefs.SetInt("StatusPunyaPerisai", 1);
         PlayerPrefs.Save();
 
-        Canvas canvas = FindAnyObjectByType<Canvas>();
-        if (canvas != null)
+        panelPetunjukPerisai = CariPanelPetunjuk();
+        if (panelPetunjukPerisai != null)
         {
-            Transform panelTransform = canvas.transform.Find("PanelPetunjukPerisai");
-            if (panelTransform != null)
-            {
-                panelPetunjukPerisai = panelTransform.gameObject;
-                panelPetunjukPerisai.SetActive(true);
-                Time.timeScale = 0f;
-            }
+            panelPetunjukPerisai.SetActive(true);
+            Time.timeScale = 0f;
+        }
+        else
+        {
+            Debug.LogWarning("PanelPetunjukPerisai tidak ditemukan di Canvas mana pun.");
         }
     }
 
-    // Panggil dari item pickup senjata (kalau nanti dibuat)
-    public void BukaSenjata()
+    // Panggil dari item pickup senjata (AmbilSenjata)
+    public void BukaSenjata(JenisSenjata jenis)
     {
-        punyaSenjata = true;
-        PlayerPrefs.SetInt("StatusPunyaSenjata", 1);
+        if (jenis == JenisSenjata.Pistol)
+        {
+            punyaPistol = true;
+            PlayerPrefs.SetInt("StatusPunyaPistol", 1);
+        }
+        else
+        {
+            punyaPedang = true;
+            PlayerPrefs.SetInt("StatusPunyaPedang", 1);
+        }
         PlayerPrefs.Save();
+    }
+
+    // Dipanggil TutorialManager supaya tutorial selalu mulai dari nol
+    public void ResetStatusItem()
+    {
+        punyaPerisai = false;
+        punyaPistol = false;
+        punyaPedang = false;
+        PlayerPrefs.DeleteKey("StatusPunyaPerisai");
+        PlayerPrefs.DeleteKey("StatusPunyaPistol");
+        PlayerPrefs.DeleteKey("StatusPunyaPedang");
+
+        sedangPerisai = false;
+        modeSenjata = 0;
+        if (anim != null)
+        {
+            AturLayerSenjata();
+            anim.SetLayerWeight(layerPerisai, 0f);
+        }
     }
 
     public void TutupPetunjuk()
@@ -332,7 +380,46 @@ public class GerakKarakter : MonoBehaviour
             Time.timeScale = 1f; // Lanjutkan game
         }
     }
+
+    // Cari panel di SEMUA Canvas (termasuk yang nonaktif), bukan hanya Canvas pertama
+    GameObject CariPanelPetunjuk()
+    {
+        Canvas[] semuaCanvas = FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        foreach (Canvas c in semuaCanvas)
+        {
+            Transform t = c.transform.Find("PanelPetunjukPerisai");
+            if (t != null) return t.gameObject;
+        }
+        return null;
+    }
     // --------------------------------------
+
+    // Urutan: tangan kosong -> pedang -> pistol -> tangan kosong (hanya yang sudah dimiliki)
+    void GantiSenjata()
+    {
+        for (int i = 1; i <= 3; i++)
+        {
+            int calon = (modeSenjata + i) % 3;
+            if (calon == 0 || SenjataTersedia(calon))
+            {
+                UbahSenjata(calon);
+                return;
+            }
+        }
+    }
+
+    bool SenjataTersedia(int mode)
+    {
+        return (mode == 1 && punyaPedang) || (mode == 2 && punyaPistol);
+    }
+
+    void UbahSenjata(int modeBaru)
+    {
+        if (modeBaru == modeSenjata) return;
+        modeSenjata = modeBaru;
+        AturLayerSenjata();
+        if (modeSenjata == 2 && OnPistolKeluar != null) OnPistolKeluar();
+    }
 
     void BalikArah(float gerakX)
     {
