@@ -51,6 +51,7 @@ public class GerakKarakter : MonoBehaviour
     private SpriteRenderer spriteRenderer;
     private Rigidbody2D rb;
     private NyawaPlayer nyawa;
+    private MagasinPistol magasin; // Opsional: kalau tidak dipasang, peluru tak terbatas
 
     private bool diTanah;
     private int modeSenjata = 0; // 0 = Tangan Kosong, 1 = Pedang, 2 = Pistol
@@ -67,6 +68,7 @@ public class GerakKarakter : MonoBehaviour
         spriteRenderer = GetComponent<SpriteRenderer>();
         rb = GetComponent<Rigidbody2D>();
         nyawa = GetComponent<NyawaPlayer>();
+        magasin = GetComponent<MagasinPistol>();
 
         if (titikTembak != null)
         {
@@ -247,13 +249,16 @@ public class GerakKarakter : MonoBehaviour
         }
 
         // 4. Jalankan Serangan
-        if (tombolSerangDitekan && modeSenjata != 0)
+        // Pistol tidak bisa menembak saat peluru habis / sedang reload
+        bool pistolSiap = modeSenjata != 2 || magasin == null || magasin.BisaTembak;
+        if (tombolSerangDitekan && modeSenjata != 0 && pistolSiap)
         {
             anim.SetTrigger("attack");
             sisaWaktuSerang = (modeSenjata == 1) ? durasiSerangPedang : durasiTembakPistol;
 
             if (modeSenjata == 2)
             {
+                if (magasin != null) magasin.PakaiPeluru();
                 if (OnTembak != null) OnTembak();
                 TembakPeluru();
             }
@@ -362,6 +367,8 @@ public class GerakKarakter : MonoBehaviour
         PlayerPrefs.DeleteKey("StatusPunyaPerisai");
         PlayerPrefs.DeleteKey("StatusPunyaPistol");
         PlayerPrefs.DeleteKey("StatusPunyaPedang");
+        if (magasin == null) magasin = GetComponent<MagasinPistol>();
+        if (magasin != null) magasin.ResetKapasitas();
 
         sedangPerisai = false;
         modeSenjata = 0;

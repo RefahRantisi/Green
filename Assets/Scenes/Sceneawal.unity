@@ -476,8 +476,12 @@ MonoBehaviour:
   canvasUI: {fileID: 0}
   pickupPistol: {fileID: 2145348347}
   pickupPerisai: {fileID: 1975513063}
-  prefabMusuh: {fileID: 0}
-  titikMunculMusuh: {fileID: 0}
+  prefabMusuh: {fileID: 3701693873515164195, guid: b202bdf0ed8f38c48a13a9db1fb03c7b, type: 3}
+  batasSpawnKanan: {fileID: 650680287}
+  jarakMunculDiLuarLayar: 3
+  jedaMunculPertama: 1.5
+  jedaMunculUlang: 2.5
+  batasWaktuMusuh: 15
   resetProgresSaatMulai: 1
   spriteBingkai: {fileID: 3299675781018586457, guid: dbf89175799e7574eb869b8d3cebfa26, type: 3}
   warnaBingkai: {r: 1, g: 1, b: 1, a: 1}
@@ -498,9 +502,16 @@ MonoBehaviour:
     Tekan <b>J</b> untuk menembak'
   teksAmbilPerisai: Bagus! Sekarang ambil <b>perisai</b> di depan!
   teksPakaiPerisai: Tahan <b>F</b> untuk memakai perisai
-  teksMusuh: 'LATIHAN
+  teksLatihanTiny: 'LATIHAN: Tiny menerjang!
 
-    Keluarkan pistol (<b>Q</b>) lalu tembak musuh dengan <b>J</b>!'
+    Tembak (<b>J</b>) saat Tiny melompat
+
+    atau tahan <b>F</b> untuk menangkis dengan perisai'
+  teksCobaLagi: 'Kena! Coba lagi.
+
+    Tembak (<b>J</b>) saat Tiny melompat
+
+    atau tahan <b>F</b> untuk menangkis'
   teksSelesai: 'Tutorial selesai!
 
     Jalan terus ke kanan sampai portal.'
@@ -1478,6 +1489,7 @@ RectTransform:
   m_Children:
   - {fileID: 810257228}
   - {fileID: 625684146}
+  - {fileID: 1315457049}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -1705,6 +1717,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 6005987344742095756, guid: 20d5e8aa7ec5aeb44bee84bd0b5b9351, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1105462842}
+    - targetCorrespondingSourceObject: {fileID: 6005987344742095756, guid: 20d5e8aa7ec5aeb44bee84bd0b5b9351, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1105462852}
   m_SourcePrefab: {fileID: 100100000, guid: 20d5e8aa7ec5aeb44bee84bd0b5b9351, type: 3}
 --- !u!1 &1105462841 stripped
 GameObject:
@@ -1735,6 +1750,7 @@ MonoBehaviour:
   - {fileID: -3217528835980867073, guid: a24704e9f28443743943d23f55ab3354, type: 3}
   - {fileID: -438255250464892213, guid: 59a5958e07342354fbb3ad639885ef04, type: 3}
   - {fileID: 3756337805343947212, guid: 209e6dbd449e6d946851038c25ce52ec, type: 3}
+  spriteNyawaHabis: {fileID: -723679395180674359, guid: 93871e5bd1d67ec4b98dccffb5e8cf82, type: 3}
   gambarShieldBar: {fileID: 625684147}
   daftarSpritePerisai:
   - {fileID: 275435249484543432, guid: 8cb9a88b2da51d046886588c26865a83, type: 3}
@@ -1744,7 +1760,7 @@ MonoBehaviour:
   - {fileID: -8998027746710193964, guid: 32d7b3338a29a1e48aded31566ad7b93, type: 3}
   nyawaMax: 100
   nyawaSekarang: 0
-  penguranganPerBar: 20
+  penguranganPerBar: 10
   ketahananPerisaiMax: 5
   sisaKetahananPerisai: 0
   perisaiPecah: 0
@@ -1776,6 +1792,29 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 144081f4123858a48a9ad9239b87147f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GerakKarakter
+--- !u!114 &1105462852
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1105462841}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 021e3ec15ef365b4c85a0e1fb5d691a7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MagasinPistol
+  kapasitasAwal: 6
+  durasiReload: 1.5
+  gambarBarPeluru: {fileID: 1315457050}
+  spriteBarPeluru:
+  - {fileID: -9202797923424618582, guid: fe59c19972b091645af1a036ba897dee, type: 3}
+  - {fileID: -6036391070434832322, guid: d880a714dccee1241997037d91b7cb85, type: 3}
+  - {fileID: 183348541567813030, guid: ba10d737dfba01549b15360cc08b1108, type: 3}
+  - {fileID: -7525339547589899909, guid: 8192d8a7f3213bd468a990f653819925, type: 3}
+  - {fileID: 2274301034898458002, guid: c3f50a0b142121044a5d4af5d1315353, type: 3}
+  - {fileID: -1778858838330867723, guid: 11c54701b0e79f94fba1ede0dc4ad28e, type: 3}
+  sembunyikanSebelumPunyaPistol: 1
 --- !u!1 &1106386403
 GameObject:
   m_ObjectHideFlags: 0
@@ -1869,6 +1908,81 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1315457048
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1315457049}
+  - component: {fileID: 1315457051}
+  - component: {fileID: 1315457050}
+  m_Layer: 5
+  m_Name: BarPeluru
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1315457049
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1315457048}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 1
+  m_Children: []
+  m_Father: {fileID: 1058359629}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 1, y: 1}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: -10, y: -20}
+  m_SizeDelta: {x: 250, y: 100}
+  m_Pivot: {x: 1, y: 1}
+--- !u!114 &1315457050
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1315457048}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: -9202797923424618582, guid: fe59c19972b091645af1a036ba897dee, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &1315457051
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1315457048}
+  m_CullTransparentMesh: 1
 --- !u!1 &1523195961
 GameObject:
   m_ObjectHideFlags: 0
@@ -2513,11 +2627,11 @@ SceneRoots:
   - {fileID: 1017881692}
   - {fileID: 17117257}
   - {fileID: 650680287}
+  - {fileID: 1106386406}
   - {fileID: 1975513066}
   - {fileID: 865926330}
   - {fileID: 1554656886}
   - {fileID: 1105462840}
-  - {fileID: 1106386406}
   - {fileID: 666864029}
   - {fileID: 638164188}
   - {fileID: 2145348351}

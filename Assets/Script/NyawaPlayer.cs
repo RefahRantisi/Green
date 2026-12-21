@@ -8,6 +8,8 @@ public class NyawaPlayer : MonoBehaviour
     [Header("UI Bar Nyawa & Perisai")]
     public Image gambarHealthBar;
     public Sprite[] daftarSpriteNyawa;
+    [Tooltip("Sprite bar saat nyawa 0 / game over (hati hitam). Kosongkan untuk memakai sprite terakhir di daftar dengan warna abu-abu.")]
+    public Sprite spriteNyawaHabis;
 
     public Image gambarShieldBar;
     public Sprite[] daftarSpritePerisai;
@@ -15,7 +17,7 @@ public class NyawaPlayer : MonoBehaviour
     [Header("Statistik Nyawa Player")]
     public int nyawaMax = 100;
     public int nyawaSekarang;
-    public int penguranganPerBar = 20;
+    public int penguranganPerBar = 10;
 
     [Header("Ketahanan & Reload Perisai")]
     public int ketahananPerisaiMax = 5;
@@ -51,6 +53,9 @@ public class NyawaPlayer : MonoBehaviour
     // Dibaca oleh GerakKarakter: true selama animasi perisai hancur main
     public bool SedangAnimasiPecah { get; private set; }
 
+    // Dipakai TutorialManager: dipanggil setiap kali nyawa Player benar-benar berkurang (bukan ditahan perisai)
+    public event System.Action OnKenaDamage;
+
     private SpriteRenderer spriteRenderer;
     private AudioSource audioSource;
     private GerakKarakter gerak;
@@ -77,7 +82,7 @@ public class NyawaPlayer : MonoBehaviour
 #if UNITY_EDITOR
         if (tesTombolH && Keyboard.current != null && Keyboard.current.hKey.wasPressedThisFrame)
         {
-            TerimaDamage(20);
+            TerimaDamage(10);
         }
 #endif
     }
@@ -120,6 +125,7 @@ public class NyawaPlayer : MonoBehaviour
         if (nyawaSekarang < 0) nyawaSekarang = 0;
 
         PerbaruiUIHealthBar();
+        if (OnKenaDamage != null) OnKenaDamage();
 
         if (nyawaSekarang <= 0)
         {
@@ -165,8 +171,16 @@ public class NyawaPlayer : MonoBehaviour
 
         if (nyawaSekarang <= 0)
         {
-            gambarHealthBar.sprite = daftarSpriteNyawa[daftarSpriteNyawa.Length - 1];
-            gambarHealthBar.color = new Color(0.35f, 0.35f, 0.35f, 0.6f);
+            if (spriteNyawaHabis != null)
+            {
+                gambarHealthBar.sprite = spriteNyawaHabis;
+                gambarHealthBar.color = Color.white;
+            }
+            else
+            {
+                gambarHealthBar.sprite = daftarSpriteNyawa[daftarSpriteNyawa.Length - 1];
+                gambarHealthBar.color = new Color(0.35f, 0.35f, 0.35f, 0.6f);
+            }
             return;
         }
 

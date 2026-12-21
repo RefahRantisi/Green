@@ -720,6 +720,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PindahSceneLoading
   namaSceneTujuan: Sceneawal
+  terkunci: 0
 --- !u!61 &649465128
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -1131,6 +1132,7 @@ MonoBehaviour:
   - {fileID: 7211999384312867314, guid: 7504bbb814b42db4d93237ca8f786319, type: 3}
   - {fileID: -438255250464892213, guid: 59a5958e07342354fbb3ad639885ef04, type: 3}
   - {fileID: 3756337805343947212, guid: 209e6dbd449e6d946851038c25ce52ec, type: 3}
+  spriteNyawaHabis: {fileID: -723679395180674359, guid: 93871e5bd1d67ec4b98dccffb5e8cf82, type: 3}
   gambarShieldBar: {fileID: 414820550}
   daftarSpritePerisai:
   - {fileID: 275435249484543432, guid: 8cb9a88b2da51d046886588c26865a83, type: 3}
@@ -1140,7 +1142,7 @@ MonoBehaviour:
   - {fileID: -8998027746710193964, guid: 32d7b3338a29a1e48aded31566ad7b93, type: 3}
   nyawaMax: 100
   nyawaSekarang: 0
-  penguranganPerBar: 20
+  penguranganPerBar: 10
   ketahananPerisaiMax: 5
   sisaKetahananPerisai: 0
   perisaiPecah: 0
@@ -1187,6 +1189,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PindahSceneLoading
   namaSceneTujuan: Scene2
+  terkunci: 0
 --- !u!61 &1382049996
 BoxCollider2D:
   m_ObjectHideFlags: 0

@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // Mengatur alur tutorial di Sceneawal:
-// gerak -> ambil pistol -> pakai pistol -> ambil perisai -> pakai perisai -> latihan musuh -> portal terbuka.
+// gerak -> ambil pistol -> pakai pistol -> ambil perisai -> pakai perisai -> latihan Tiny Api -> portal terbuka.
 // Popup petunjuk dibuat otomatis di bagian bawah layar dan TIDAK menghentikan game.
 [DefaultExecutionOrder(100)] // Start jalan setelah GerakKarakter
 public class TutorialManager : MonoBehaviour
@@ -21,9 +21,19 @@ public class TutorialManager : MonoBehaviour
     public GameObject pickupPistol;
     public GameObject pickupPerisai;
 
-    [Header("Latihan Musuh (kosongkan dulu kalau musuh belum siap)")]
+    [Header("Latihan Musuh (Tiny Api)")]
+    [Tooltip("Seret prefab 'tiny' dari Assets/Prefab. Kosongkan kalau mau melewati langkah ini.")]
     public GameObject prefabMusuh;
-    public Transform titikMunculMusuh;
+    [Tooltip("Disarankan: objek kosong di ujung kanan area jalan (sebelum tembok kanan). Tiny tidak akan muncul lebih kanan dari titik ini.")]
+    public Transform batasSpawnKanan;
+    [Tooltip("Jarak dari tepi kanan layar tempat Tiny muncul (di luar layar).")]
+    public float jarakMunculDiLuarLayar = 3f;
+    [Tooltip("Jeda sebelum Tiny pertama muncul.")]
+    public float jedaMunculPertama = 1.5f;
+    [Tooltip("Jeda sebelum Tiny muncul lagi setelah Player kena.")]
+    public float jedaMunculUlang = 2.5f;
+    [Tooltip("Kalau Tiny tidak hilang dalam waktu ini (misalnya macet), Tiny diganti yang baru.")]
+    public float batasWaktuMusuh = 15f;
 
     [Header("Pengaturan")]
     [Tooltip("Hapus status item tersimpan setiap scene ini dimulai, supaya tutorial selalu dari nol.")]
@@ -44,14 +54,20 @@ public class TutorialManager : MonoBehaviour
     [TextArea(2, 4)] public string teksPakaiPistol = "PISTOL\nTekan <b>Q</b> untuk mengeluarkan pistol\nTekan <b>J</b> untuk menembak";
     [TextArea(2, 4)] public string teksAmbilPerisai = "Bagus! Sekarang ambil <b>perisai</b> di depan!";
     [TextArea(2, 4)] public string teksPakaiPerisai = "Tahan <b>F</b> untuk memakai perisai";
-    [TextArea(2, 4)] public string teksMusuh = "LATIHAN\nKeluarkan pistol (<b>Q</b>) lalu tembak musuh dengan <b>J</b>!";
+    [TextArea(2, 4)] public string teksLatihanTiny = "LATIHAN: Tiny menerjang!\nTembak (<b>J</b>) saat Tiny melompat\natau tahan <b>F</b> untuk menangkis dengan perisai";
+    [TextArea(2, 4)] public string teksCobaLagi = "Kena! Coba lagi.\nTembak (<b>J</b>) saat Tiny melompat\natau tahan <b>F</b> untuk menangkis";
     [TextArea(2, 4)] public string teksSelesai = "Tutorial selesai!\nJalan terus ke kanan sampai portal.";
     [TextArea(2, 4)] public string teksPortalTerkunci = "Selesaikan tutorial dulu sebelum masuk portal!";
 
     private Langkah langkah;
     private bool sudahMaju, sudahMundur, sudahLompat;
     private bool sudahKeluarkanPistol, sudahTembak, sudahAngkatPerisai;
+
+    private NyawaPlayer nyawaPlayer;
     private GameObject musuhAktif;
+    private float waktuMusuhMuncul;
+    private bool sedangMenungguMuncul;
+    private bool pemainKenaDamage;
 
     private GameObject popup;
     private TextMeshProUGUI teksPopup;
@@ -85,6 +101,9 @@ public class TutorialManager : MonoBehaviour
         karakter.OnTembak += CatatTembak;
         karakter.OnPerisaiAngkat += CatatPerisaiAngkat;
 
+        nyawaPlayer = karakter.GetComponent<NyawaPlayer>();
+        if (nyawaPlayer != null) nyawaPlayer.OnKenaDamage += CatatKenaDamage;
+
         if (portal != null)
         {
             portal.terkunci = true;
@@ -109,6 +128,7 @@ public class TutorialManager : MonoBehaviour
             karakter.OnTembak -= CatatTembak;
             karakter.OnPerisaiAngkat -= CatatPerisaiAngkat;
         }
+        if (nyawaPlayer != null) nyawaPlayer.OnKenaDamage -= CatatKenaDamage;
         if (portal != null) portal.saatDitolak -= PortalDitolak;
     }
 
@@ -118,6 +138,12 @@ public class TutorialManager : MonoBehaviour
     void CatatPistolKeluar() { sudahKeluarkanPistol = true; }
     void CatatTembak() { sudahTembak = true; }
     void CatatPerisaiAngkat() { sudahAngkatPerisai = true; }
+
+    void CatatKenaDamage()
+    {
+        // Hanya dihitung saat latihan Tiny sedang berlangsung
+        if (langkah == Langkah.LatihanMusuh && musuhAktif != null) pemainKenaDamage = true;
+    }
 
     void Update()
     {
@@ -139,8 +165,40 @@ public class TutorialManager : MonoBehaviour
                 if (sudahAngkatPerisai) MasukLangkah(Langkah.LatihanMusuh);
                 break;
             case Langkah.LatihanMusuh:
-                if (musuhAktif == null || !musuhAktif.activeInHierarchy) MasukLangkah(Langkah.Selesai);
+                UpdateLatihanMusuh();
                 break;
+        }
+    }
+
+    // Selesai kalau Tiny hilang karena ditembak atau ditangkis perisai.
+    // Kalau Tiny menabrak Player (nyawa berkurang), Tiny muncul lagi.
+    void UpdateLatihanMusuh()
+    {
+        if (sedangMenungguMuncul) return;
+        if (nyawaPlayer != null && nyawaPlayer.nyawaSekarang <= 0) return; // Player kalah: berhenti
+
+        if (musuhAktif != null && musuhAktif.activeInHierarchy)
+        {
+            // Tiny macet / tidak pernah kena: ganti dengan yang baru
+            if (Time.time - waktuMusuhMuncul > batasWaktuMusuh)
+            {
+                Destroy(musuhAktif);
+                musuhAktif = null;
+                StartCoroutine(ProsesMunculkanMusuh(teksLatihanTiny, jedaMunculUlang));
+            }
+            return;
+        }
+
+        // Tiny sudah hilang
+        if (pemainKenaDamage)
+        {
+            pemainKenaDamage = false;
+            musuhAktif = null;
+            StartCoroutine(ProsesMunculkanMusuh(teksCobaLagi, jedaMunculUlang));
+        }
+        else
+        {
+            MasukLangkah(Langkah.Selesai);
         }
     }
 
@@ -179,15 +237,13 @@ public class TutorialManager : MonoBehaviour
             case Langkah.LatihanMusuh:
                 if (prefabMusuh == null)
                 {
-                    Debug.LogWarning("TutorialManager: Prefab Musuh kosong, langkah latihan musuh dilewati.");
+                    Debug.LogWarning("TutorialManager: Prefab Musuh kosong, latihan Tiny dilewati.");
                     MasukLangkah(Langkah.Selesai);
                     return;
                 }
-                Vector3 posisi = (titikMunculMusuh != null)
-                    ? titikMunculMusuh.position
-                    : karakter.transform.position + Vector3.right * 8f;
-                musuhAktif = Instantiate(prefabMusuh, posisi, Quaternion.identity);
-                TampilLangkah(teksMusuh);
+                musuhAktif = null;
+                pemainKenaDamage = false;
+                StartCoroutine(ProsesMunculkanMusuh(teksLatihanTiny, jedaMunculPertama));
                 break;
 
             case Langkah.Selesai:
@@ -195,6 +251,42 @@ public class TutorialManager : MonoBehaviour
                 StartCoroutine(PopupSelesai());
                 break;
         }
+    }
+
+    IEnumerator ProsesMunculkanMusuh(string teksSebelumMuncul, float jeda)
+    {
+        sedangMenungguMuncul = true;
+        TampilLangkah(teksSebelumMuncul);
+
+        yield return new WaitForSeconds(jeda);
+
+        pemainKenaDamage = false;
+        musuhAktif = Instantiate(prefabMusuh, HitungPosisiMunculMusuh(), Quaternion.identity);
+        waktuMusuhMuncul = Time.time;
+        sedangMenungguMuncul = false;
+
+        TampilLangkah(teksLatihanTiny);
+    }
+
+    // Di luar tepi kanan layar, tapi tidak melewati batas tembok kanan
+    Vector3 HitungPosisiMunculMusuh()
+    {
+        float x = karakter.transform.position.x + 10f;
+
+        Camera kamera = Camera.main;
+        if (kamera != null)
+        {
+            x = kamera.ViewportToWorldPoint(new Vector3(1f, 0.5f, 0f)).x + jarakMunculDiLuarLayar;
+        }
+
+        if (batasSpawnKanan != null)
+        {
+            x = Mathf.Min(x, batasSpawnKanan.position.x);
+        }
+
+        // Sedikit di atas Player, lalu jatuh ke lantai
+        float y = karakter.transform.position.y + 1f;
+        return new Vector3(x, y, 0f);
     }
 
     IEnumerator TampilkanSetelahGameLanjut(string teks)
