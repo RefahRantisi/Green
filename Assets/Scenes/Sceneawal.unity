@@ -1808,12 +1808,13 @@ MonoBehaviour:
   durasiReload: 1.5
   gambarBarPeluru: {fileID: 1315457050}
   spriteBarPeluru:
-  - {fileID: -9202797923424618582, guid: fe59c19972b091645af1a036ba897dee, type: 3}
-  - {fileID: -6036391070434832322, guid: d880a714dccee1241997037d91b7cb85, type: 3}
-  - {fileID: 183348541567813030, guid: ba10d737dfba01549b15360cc08b1108, type: 3}
-  - {fileID: -7525339547589899909, guid: 8192d8a7f3213bd468a990f653819925, type: 3}
-  - {fileID: 2274301034898458002, guid: c3f50a0b142121044a5d4af5d1315353, type: 3}
-  - {fileID: -1778858838330867723, guid: 11c54701b0e79f94fba1ede0dc4ad28e, type: 3}
+  - {fileID: 4047180392042927893, guid: 1f85dfdb0378be74eb79c3454869903a, type: 3}
+  - {fileID: -8269697764871844431, guid: 3716933feff7c254390acaf9926a5334, type: 3}
+  - {fileID: 4970325807277920680, guid: 06299cb7119ff3f47b915086a6e0c773, type: 3}
+  - {fileID: 6425216562938623602, guid: 00b63cfb8fe356b449e67a6d35367661, type: 3}
+  - {fileID: 3790952894150401040, guid: 191b1469ace408844b8e60f82eb440f3, type: 3}
+  - {fileID: -2208429311716251338, guid: 438f42b95fbe9bd4790ac17eac2e0298, type: 3}
+  - {fileID: 3924708047561005629, guid: 04ed1db4b5055bd4c8357b86f356224d, type: 3}
   sembunyikanSebelumPunyaPistol: 1
 --- !u!1 &1106386403
 GameObject:
@@ -1965,7 +1966,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -9202797923424618582, guid: fe59c19972b091645af1a036ba897dee, type: 3}
+  m_Sprite: {fileID: 4047180392042927893, guid: 1f85dfdb0378be74eb79c3454869903a, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1

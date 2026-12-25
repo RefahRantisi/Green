@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: c3f50a0b142121044a5d4af5d1315353
+guid: 1f85dfdb0378be74eb79c3454869903a
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 2274301034898458002
-    second: ammo_bar_05_0
+      213: 4047180392042927893
+    second: ammo_bar_v3_01_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -115,12 +115,12 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: ammo_bar_05_0
+      name: ammo_bar_v3_01_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 199
+        width: 191
         height: 70
       alignment: 0
       pivot: {x: 0, y: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 2950d61ddb0ff8f10800000000000000
-      internalID: 2274301034898458002
+      spriteID: 51715a9af197a2830800000000000000
+      internalID: 4047180392042927893
       vertices: []
       indices: 
       edges: []
@@ -150,7 +150,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      ammo_bar_05_0: 2274301034898458002
+      ammo_bar_v3_01_0: 4047180392042927893
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
