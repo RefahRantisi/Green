@@ -11,6 +11,10 @@ public class GelombangApi : MonoBehaviour
     [Tooltip("Total waktu hidup gelombang (detik), termasuk animasi hilang.")]
     public float umur = 6f;
 
+    [Header("Tampilan")]
+    [Tooltip("Order in Layer. Harus lebih besar dari background dan lantai agar terlihat.")]
+    public int urutanLapisan = 3;
+
     [Header("Animasi (urutan sprite per fase)")]
     public float fps = 10f;
     [Tooltip("Api muncul. Contoh: sprite 01, 02")]
@@ -31,6 +35,11 @@ public class GelombangApi : MonoBehaviour
         sr = GetComponent<SpriteRenderer>();
         if (sr == null) sr = gameObject.AddComponent<SpriteRenderer>();
 
+        sr.enabled = true;
+        sr.color = Color.white;
+        sr.sortingOrder = urutanLapisan;
+        if (spriteMuncul != null && spriteMuncul.Length > 0 && spriteMuncul[0] != null) sr.sprite = spriteMuncul[0];
+
         kolider = GetComponent<BoxCollider2D>();
         if (kolider == null) kolider = gameObject.AddComponent<BoxCollider2D>();
         kolider.isTrigger = true;
@@ -47,6 +56,11 @@ public class GelombangApi : MonoBehaviour
     {
         arah = arahGerak >= 0 ? 1 : -1;
         if (sr != null) sr.flipX = (arah > 0);
+    }
+
+    void Start()
+    {
+        Debug.Log("[GelombangApi] muncul di " + transform.position + ", sprite: " + (sr.sprite != null ? sr.sprite.name : "KOSONG"));
     }
 
     void Update()

@@ -1764,6 +1764,7 @@ GameObject:
   - component: {fileID: 1660583041}
   - component: {fileID: 1660583040}
   - component: {fileID: 1660583045}
+  - component: {fileID: 1660583046}
   m_Layer: 0
   m_Name: Monster Api
   m_TagString: Untagged
@@ -1935,7 +1936,7 @@ Transform:
   m_GameObject: {fileID: 1660583039}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 99.48, y: -1.18, z: 0}
+  m_LocalPosition: {x: 99.48, y: -1.2, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -1958,17 +1959,44 @@ MonoBehaviour:
   nyawaMax: 300
   nyawaSekarang: 0
   damagePeluru: 35
-  mulaiOtomatisSaatMasukLayar: 1
-  batasMasukLayar: 0.9
+  namaStateIdle: idle_monster
+  namaStateAsap: asap_monster
+  namaStatePukul: pukul_monster
+  namaStatePanggil: panggil_monster
+  namaStateMati: mati_monster
+  mulaiSaatPlayerMasukArena: 1
+  jarakMasukArena: 1.5
+  pakaiBatasKananKameraIkut: 1
+  kameraArenaX: 92.94
+  durasiGeserKamera: 1
   marginDindingKiri: 0.3
   jedaSebelumSerangan: 1.5
   jedaAntarSerangan: 6
+  matikanSpawnerTiny: 1
   waktuPersiapanAsap: 1
   jumlahTickAsap: 3
   jedaTickAsap: 1
   damagePerTickAsap: 10
   jangkauanAsap: 9
   waktuPemulihanAsap: 0.8
+  fpsAsap: 10
+  spriteAsapPersiapan:
+  - {fileID: -6575072093929292431, guid: 75a177d377990ef4e91728906c485260, type: 3}
+  - {fileID: -6494153603088310204, guid: 58c0ff71418dd554a86e2032dbdb646c, type: 3}
+  spriteAsapSembur:
+  - {fileID: -999314837620568332, guid: e44628244aa405c46bc63d8fe9ebed42, type: 3}
+  - {fileID: 4542083085303309726, guid: ea6c7680a6fe4514f97f685aee3db1ba, type: 3}
+  spriteAsapAkhir:
+  - {fileID: -676754163956952244, guid: 3e2ecbb09de0ea14bbeeacde1dee614c, type: 3}
+  - {fileID: -4153892702651368827, guid: a89c3aac240a23144afc0f362db64988, type: 3}
+  titikMulut: {fileID: 0}
+  jangkauanSampaiTepiArena: 1
+  tinggiSemburan: 2.5
+  fpsSemburan: 10
+  spriteSemburanMuncul: []
+  spriteSemburanLoop: []
+  spriteSemburanHilang: []
+  urutanLapisanSemburan: 7
   prefabGelombangApi: {fileID: 6841325672904975575, guid: 0aceb754b18ab0e4b8c3db2407afc4c4, type: 3}
   titikGelombang: {fileID: 1420858118}
   waktuGelombang:
@@ -1983,14 +2011,42 @@ MonoBehaviour:
   jedaMunculTiny: 1.5
   waktuSebelumTinyPertama: 0.5
   waktuPemulihanPanggil: 1
-  durasiMati: 1
   hilangSetelahMati: 0
+  tampilkanLog: 1
   saatMulai:
     m_PersistentCalls:
       m_Calls: []
   saatMati:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &1660583046
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1660583039}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3c73d59ad27da1f42af6a27e04818c1c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GelombangApi
+  kecepatan: 4
+  damage: 10
+  umur: 6
+  urutanLapisan: 3
+  fps: 10
+  spriteMuncul:
+  - {fileID: -406558461556056920, guid: cc41995033f60f543bda210017ba1e10, type: 3}
+  - {fileID: -2795686960947395488, guid: 24ef6b6782919ed4ea7406cb6111fcdb, type: 3}
+  spriteJalan:
+  - {fileID: -5483909421242216944, guid: 169519695fba71a4cb40f535546e55af, type: 3}
+  - {fileID: -1087888062611674905, guid: 5039872f82f45364da4d61fd05295ab4, type: 3}
+  - {fileID: 2595285125927934175, guid: 21e41bab684a8ff42a90b63bf341e483, type: 3}
+  spriteHilang:
+  - {fileID: 9022572338925574555, guid: f3ea9775c22bdf34f8bc876b4ba3a126, type: 3}
+  - {fileID: 6988684674315407112, guid: e9861b020196b7349a2ba382e46778f6, type: 3}
+  - {fileID: -3022024159118793525, guid: 0a254b542c88c1a48bbe3cf409d690dc, type: 3}
 --- !u!1 &1666227300
 GameObject:
   m_ObjectHideFlags: 0
@@ -2692,11 +2748,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1414669854448471548, guid: 20d5e8aa7ec5aeb44bee84bd0b5b9351, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -7.07
+      value: 85.7
       objectReference: {fileID: 0}
     - target: {fileID: 1414669854448471548, guid: 20d5e8aa7ec5aeb44bee84bd0b5b9351, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -2.44
+      value: -2.26
       objectReference: {fileID: 0}
     - target: {fileID: 1414669854448471548, guid: 20d5e8aa7ec5aeb44bee84bd0b5b9351, type: 3}
       propertyPath: m_LocalPosition.z
