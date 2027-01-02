@@ -44,41 +44,48 @@ public class MonsterApi : MonoBehaviour
     [Tooltip("Matikan MonsterSpawner (Tiny yang terus muncul) dan hapus Tiny yang ada saat pertarungan mulai.")]
     public bool matikanSpawnerTiny = true;
 
-    [Header("Serangan 1 - Asap")]
-    [Tooltip("Waktu persiapan sebelum asap keluar.")]
+    [Header("Serangan 1 - Asap (disembur sekali, diarahkan ke Player)")]
+    [Tooltip("Waktu persiapan sebelum semburan keluar.")]
     public float waktuPersiapanAsap = 1f;
+    [Tooltip("Objek kosong di mulut monster (anak dari Monster Api). Semburan keluar dari titik ini.")]
+    public Transform titikMulut;
+    [Tooltip("Jeda dari semburan muncul sampai damage pertama.")]
+    public float tundaTickPertama = 0.5f;
+    [Tooltip("Banyak tick damage selama semburan. Tiap tick yang kena Player = 1 bar perisai (tahan F) atau damage di bawah.")]
     public int jumlahTickAsap = 3;
     public float jedaTickAsap = 1f;
-    [Tooltip("Damage tiap tick. Kalau Player menahan dengan perisai (F), tiap tick mengurangi 1 bar perisai.")]
     public int damagePerTickAsap = 10;
-    [Tooltip("Asap mengenai Player yang ada di depan monster dalam jarak ini.")]
-    public float jangkauanAsap = 9f;
+    [Tooltip("Setengah lebar area kena di sekitar ujung semburan di tanah.")]
+    public float radiusAreaKena = 2f;
+    [Tooltip("Tinggi area kena dari tanah. Player yang melompat lebih tinggi dari ini tidak kena.")]
+    public float tinggiAreaKena = 3f;
     public float waktuPemulihanAsap = 0.8f;
-    [Tooltip("OPSIONAL tapi disarankan: supaya asap terlihat selama semua tick, isi tiga daftar sprite di bawah. Kalau kosong, dipakai klip animasi asap biasa.")]
+
+    [Header("Serangan 1 - Sprite Badan Monster saat Menyembur")]
     public float fpsAsap = 10f;
     [Tooltip("Frame bersiap. Contoh: sprite serangan asap 01, 02")]
     public Sprite[] spriteAsapPersiapan;
-    [Tooltip("Frame sembur, diputar berulang selama asap. Contoh: sprite serangan asap 04, 05")]
+    [Tooltip("Frame badan saat menyembur, diputar berulang. Contoh: frame 02")]
     public Sprite[] spriteAsapSembur;
-    [Tooltip("Frame akhir. Contoh: sprite serangan asap 06, 07, 08")]
+    [Tooltip("Frame akhir. Contoh: sprite serangan asap 08")]
     public Sprite[] spriteAsapAkhir;
 
-    [Header("Serangan 1 - Efek Semburan Panjang (objek terpisah, bukan badan monster)")]
-    [Tooltip("Objek kosong di mulut monster (anak dari Monster Api). Semburan keluar dari sini ke arah kiri.")]
-    public Transform titikMulut;
-    [Tooltip("Centang supaya panjang semburan & area damage otomatis sampai tepi kiri arena.")]
-    public bool jangkauanSampaiTepiArena = true;
-    [Tooltip("Tebal semburan di layar (satuan Unity). Isi 0 supaya ketebalan mengikuti perbandingan gambar.")]
-    public float tinggiSemburan = 2.5f;
+    [Header("Serangan 1 - Gambar Semburan (pangkal di kanan = mulut, kepala di kiri)")]
+    [Tooltip("Tebal semburan di layar (satuan Unity). 0 = ikut perbandingan gambar.")]
+    public float tebalSemburan = 1.6f;
+    [Tooltip("Lama semburan memanjang dari mulut.")]
+    public float durasiMasukSemburan = 0.25f;
+    [Tooltip("Lama semburan memudar di akhir.")]
+    public float durasiKeluarSemburan = 0.35f;
     public float fpsSemburan = 10f;
-    [Tooltip("Semburan memanjang. Contoh: frame semburan 01, 02")]
+    [Tooltip("Boleh dikosongkan kalau hanya punya 1 gambar. Gambar 1 frame cukup diisi di Loop saja.")]
     public Sprite[] spriteSemburanMuncul;
-    [Tooltip("Semburan penuh, diputar berulang. Contoh: frame semburan 03, 04")]
+    [Tooltip("Isi gambar semburan (1 atau lebih frame).")]
     public Sprite[] spriteSemburanLoop;
-    [Tooltip("Semburan memudar. Contoh: frame semburan 05, 06")]
     public Sprite[] spriteSemburanHilang;
     [Tooltip("Harus lebih besar dari lapisan background dan monster.")]
     public int urutanLapisanSemburan = 7;
+
 
     [Header("Serangan 2 - Pukul Tanah (Api Menjalar)")]
     public GameObject prefabGelombangApi;
@@ -104,6 +111,10 @@ public class MonsterApi : MonoBehaviour
     [Tooltip("Isi lebih dari 0 kalau mayat monster mau hilang setelah sekian detik. Biarkan 0 supaya tetap ada.")]
     public float hilangSetelahMati = 0f;
 
+    [Header("Kunci Posisi")]
+    [Tooltip("Monster tidak boleh berjalan. Kalau dicentang, posisi monster dikembalikan ke tempat awalnya setiap frame, walaupun animasi atau script lain mencoba menggesernya.")]
+    public bool kunciPosisi = true;
+
     [Header("Bantuan Cek Masalah")]
     [Tooltip("Tulis langkah serangan ke Console. Matikan kalau sudah beres.")]
     public bool tampilkanLog = true;
@@ -122,9 +133,21 @@ public class MonsterApi : MonoBehaviour
     private GameObject dinding;
     private bool sudahMulai;
     private bool sudahMati;
+    private Vector3 posisiAwal;
+
+    // Dibaca BarDarahMonster
+    public bool SudahMulai { get { return sudahMulai; } }
+    public bool SudahMati { get { return sudahMati; } }
 
     void Start()
     {
+        posisiAwal = transform.position;
+
+        // Penjaga kesalahan setup: komponen ini membuat monster berjalan / hilang sendiri
+        if (GetComponent<GelombangApi>() != null)
+            Debug.LogError("MonsterApi: objek Monster Api TIDAK boleh punya komponen 'Gelombang Api'. Komponen itu membuat monster berjalan dan hilang setelah 6 detik. Hapus komponennya dari objek ini (prefab GelombangApi jangan disentuh).");
+        if (GetComponent<TinyAI>() != null)
+            Debug.LogError("MonsterApi: objek Monster Api TIDAK boleh punya komponen 'Tiny AI'. Komponen itu membuat monster mengejar Player dan terhapus saat pertarungan mulai. Hapus komponennya.");
         anim = GetComponent<Animator>();
         spriteRenderer = GetComponent<SpriteRenderer>();
         kolider = GetComponent<Collider2D>();
@@ -144,6 +167,12 @@ public class MonsterApi : MonoBehaviour
         }
 
         MainkanState(namaStateIdle);
+    }
+
+    void LateUpdate()
+    {
+        // LateUpdate jalan setelah Animator, jadi posisi dari animasi ikut dikembalikan
+        if (kunciPosisi) transform.position = posisiAwal;
     }
 
     void Update()
@@ -203,10 +232,15 @@ public class MonsterApi : MonoBehaviour
         }
     }
 
-    // ---------- Serangan 1: Asap ----------
+    // ---------- Serangan 1: Asap (disembur sekali ke posisi Player) ----------
+    private GameObject semburanAktif;
+    private Vector3 sasaranTerakhir;
+
     IEnumerator SeranganAsap()
     {
         Log("Serangan: ASAP");
+        float durasiTotal = tundaTickPertama + jumlahTickAsap * jedaTickAsap;
+
         bool animasiKode = (spriteAsapPersiapan != null && spriteAsapPersiapan.Length > 0) ||
                            (spriteAsapSembur != null && spriteAsapSembur.Length > 0);
 
@@ -214,7 +248,7 @@ public class MonsterApi : MonoBehaviour
         {
             if (anim != null) anim.enabled = false;
             yield return StartCoroutine(MainkanSprite(spriteAsapPersiapan, waktuPersiapanAsap, false));
-            StartCoroutine(MainkanSprite(spriteAsapSembur, jumlahTickAsap * jedaTickAsap, true));
+            StartCoroutine(MainkanSprite(spriteAsapSembur, durasiTotal, true));
         }
         else
         {
@@ -222,13 +256,20 @@ public class MonsterApi : MonoBehaviour
             yield return new WaitForSeconds(waktuPersiapanAsap);
         }
 
-        StartCoroutine(MainkanSemburan(jumlahTickAsap * jedaTickAsap));
+        // Arah semburan dikunci ke posisi Player saat serangan mulai
+        Vector3 mulut = titikMulut != null ? titikMulut.position : transform.position + new Vector3(-1.5f, 1.5f, 0f);
+        Vector3 sasaran = HitungSasaranSemburan(mulut);
+        sasaranTerakhir = sasaran;
+        Log("Semburan dari " + mulut + " ke " + sasaran);
+        StartCoroutine(MainkanSemburan(mulut, sasaran, durasiTotal));
+
+        yield return new WaitForSeconds(tundaTickPertama);
 
         for (int i = 0; i < jumlahTickAsap; i++)
         {
             if (sudahMati || PlayerMati()) yield break;
 
-            if (PlayerDalamJangkauanAsap() && nyawaPlayer != null)
+            if (PlayerDiAreaSemburan(sasaran) && nyawaPlayer != null)
             {
                 Log("Tick asap " + (i + 1) + " mengenai Player.");
                 nyawaPlayer.TerimaDamage(damagePerTickAsap);
@@ -248,42 +289,37 @@ public class MonsterApi : MonoBehaviour
         KembaliIdle();
     }
 
-    bool PlayerDalamJangkauanAsap()
+    // Titik di tanah tempat Player berdiri (tidak boleh lebih kanan dari monster atau lebih kiri dari arena)
+    Vector3 HitungSasaranSemburan(Vector3 mulut)
+    {
+        float x = player != null ? player.position.x : mulut.x - 5f;
+        float batasKiri = kamera != null ? BatasKiriArena() : x - 100f;
+        x = Mathf.Clamp(x, batasKiri, mulut.x - 1f);
+
+        float y = mulut.y - 2f;
+        if (player != null)
+        {
+            Collider2D kp = player.GetComponent<Collider2D>();
+            y = kp != null ? kp.bounds.min.y : player.position.y - 0.8f;
+        }
+        return new Vector3(x, y, 0f);
+    }
+
+    bool PlayerDiAreaSemburan(Vector3 sasaran)
     {
         if (player == null) return false;
-        float selisih = transform.position.x - player.position.x; // positif = Player di sebelah kiri monster
-        return selisih >= 0f && selisih <= JangkauanEfektif();
-    }
-
-    float JangkauanEfektif()
-    {
-        if (jangkauanSampaiTepiArena && kamera != null)
-            return Mathf.Max(1f, transform.position.x - BatasKiriArena());
-        return jangkauanAsap;
-    }
-
-    // ---------- Efek semburan panjang ----------
-    private GameObject efekSemburan;
-    private SpriteRenderer efekSemburanSR;
-
-    void SiapkanEfekSemburan()
-    {
-        if (efekSemburan != null) return;
-
-        efekSemburan = new GameObject("EfekSemburanAsap");
-        efekSemburan.transform.SetParent(titikMulut != null ? titikMulut : transform, false);
-        efekSemburanSR = efekSemburan.AddComponent<SpriteRenderer>();
-        efekSemburanSR.sortingOrder = urutanLapisanSemburan;
-        efekSemburan.SetActive(false);
+        bool dalamLebar = Mathf.Abs(player.position.x - sasaran.x) <= radiusAreaKena;
+        bool dalamTinggi = player.position.y <= sasaran.y + tinggiAreaKena;
+        return dalamLebar && dalamTinggi;
     }
 
     Sprite SpritePertamaSemburan()
     {
-        Sprite[][] semua = { spriteSemburanMuncul, spriteSemburanLoop, spriteSemburanHilang };
+        Sprite[][] semua = { spriteSemburanLoop, spriteSemburanMuncul, spriteSemburanHilang };
         foreach (Sprite[] daftar in semua)
         {
             if (daftar == null) continue;
-            foreach (Sprite s in daftar) if (s != null) return s;
+            foreach (Sprite sp in daftar) if (sp != null) return sp;
         }
         return null;
     }
@@ -294,41 +330,42 @@ public class MonsterApi : MonoBehaviour
         return daftar.Length / fpsSemburan;
     }
 
-    void TampilkanSemburan(Sprite[] daftar, float t, bool ulang)
+    void TampilkanSemburan(SpriteRenderer sr, Sprite[] daftar, float t, bool ulang)
     {
         if (daftar == null || daftar.Length == 0) return;
         int indeks = Mathf.FloorToInt(t * fpsSemburan);
         indeks = ulang ? indeks % daftar.Length : Mathf.Clamp(indeks, 0, daftar.Length - 1);
-        if (daftar[indeks] != null) efekSemburanSR.sprite = daftar[indeks];
+        if (daftar[indeks] != null) sr.sprite = daftar[indeks];
     }
 
-    // Semburan dipasang di mulut, ujung kanan gambar tepat di mulut, dan ditarik memanjang sampai jangkauan
-    IEnumerator MainkanSemburan(float total)
+    // Gambar semburan: pangkal (kanan gambar) tepat di mulut, diputar dan ditarik sampai titik sasaran di tanah
+    IEnumerator MainkanSemburan(Vector3 mulut, Vector3 sasaran, float total)
     {
         Sprite pertama = SpritePertamaSemburan();
         if (pertama == null) yield break;
 
-        SiapkanEfekSemburan();
+        Vector3 arahVec = sasaran - mulut;
+        float panjang = arahVec.magnitude;
+        if (panjang < 0.1f) yield break;
+
+        // Gambar menghadap kiri: sumbu -X lokal harus menunjuk ke sasaran
+        float sudut = Mathf.Atan2(-arahVec.y, -arahVec.x) * Mathf.Rad2Deg;
+
+        GameObject induk = new GameObject("SemburanAsap");
+        induk.transform.position = mulut;
+        induk.transform.rotation = Quaternion.Euler(0f, 0f, sudut);
+        semburanAktif = induk;
+
+        GameObject anak = new GameObject("Gambar");
+        anak.transform.SetParent(induk.transform, false);
+        SpriteRenderer sr = anak.AddComponent<SpriteRenderer>();
+        sr.sortingOrder = urutanLapisanSemburan;
+        sr.sprite = pertama;
 
         float lebar = pertama.bounds.size.x;
-        float skala = lebar > 0.0001f ? JangkauanEfektif() / lebar : 1f;
-        Transform t = efekSemburan.transform;
-        float skalaInduk = t.parent != null ? Mathf.Abs(t.parent.lossyScale.x) : 1f;
-        if (skalaInduk > 0.0001f) skala /= skalaInduk;
-
-        float skalaY = skala;
         float tinggiGambar = pertama.bounds.size.y;
-        if (tinggiSemburan > 0f && tinggiGambar > 0.0001f)
-        {
-            skalaY = tinggiSemburan / tinggiGambar;
-            if (skalaInduk > 0.0001f) skalaY /= skalaInduk;
-        }
-
-        t.localScale = new Vector3(skala, skalaY, 1f);
-        t.localPosition = new Vector3(-pertama.bounds.max.x * skala, -pertama.bounds.center.y * skalaY, 0f);
-        efekSemburanSR.sortingOrder = urutanLapisanSemburan;
-        efekSemburan.SetActive(true);
-        Log("Semburan dipasang, panjang " + JangkauanEfektif().ToString("0.0") + " satuan.");
+        float skalaXPenuh = lebar > 0.0001f ? panjang / lebar : 1f;
+        float skalaYDasar = (tebalSemburan > 0f && tinggiGambar > 0.0001f) ? tebalSemburan / tinggiGambar : skalaXPenuh;
 
         float dMuncul = DurasiSemburan(spriteSemburanMuncul);
         float dHilang = DurasiSemburan(spriteSemburanHilang);
@@ -337,15 +374,26 @@ public class MonsterApi : MonoBehaviour
         float w = 0f;
         while (w < total)
         {
-            if (w < dMuncul) TampilkanSemburan(spriteSemburanMuncul, w, false);
-            else if (w < mulaiHilang) TampilkanSemburan(spriteSemburanLoop, w - dMuncul, true);
-            else TampilkanSemburan(spriteSemburanHilang, w - mulaiHilang, false);
+            float masuk = durasiMasukSemburan > 0.01f ? Mathf.Clamp01(w / durasiMasukSemburan) : 1f;
+            float keluar = durasiKeluarSemburan > 0.01f ? Mathf.Clamp01((total - w) / durasiKeluarSemburan) : 1f;
+
+            // Memanjang dari mulut, sedikit berdenyut, lalu memudar
+            float sx = skalaXPenuh * Mathf.SmoothStep(0f, 1f, masuk);
+            float sy = skalaYDasar * (1f + 0.06f * Mathf.Sin(w * 25f));
+            anak.transform.localScale = new Vector3(sx, sy, 1f);
+            anak.transform.localPosition = new Vector3(-pertama.bounds.max.x * sx, -pertama.bounds.center.y * sy, 0f);
+            sr.color = new Color(1f, 1f, 1f, Mathf.Min(keluar, Mathf.Max(0.2f, masuk)));
+
+            if (w < dMuncul) TampilkanSemburan(sr, spriteSemburanMuncul, w, false);
+            else if (w < mulaiHilang) TampilkanSemburan(sr, spriteSemburanLoop, w - dMuncul, true);
+            else TampilkanSemburan(sr, spriteSemburanHilang, w - mulaiHilang, false);
 
             w += Time.deltaTime;
             yield return null;
         }
 
-        efekSemburan.SetActive(false);
+        Destroy(induk);
+        if (semburanAktif == induk) semburanAktif = null;
     }
 
     // Memutar daftar sprite langsung di SpriteRenderer (Animator harus dimatikan dulu)
@@ -492,7 +540,7 @@ public class MonsterApi : MonoBehaviour
 
         if (spriteRenderer != null) spriteRenderer.color = Color.white;
         if (kolider != null) kolider.enabled = false;
-        if (efekSemburan != null) efekSemburan.SetActive(false);
+        if (semburanAktif != null) Destroy(semburanAktif);
 
         MainkanState(namaStateMati);
         HapusDinding();
@@ -559,6 +607,7 @@ public class MonsterApi : MonoBehaviour
     void OnDestroy()
     {
         HapusDinding();
+        if (semburanAktif != null) Destroy(semburanAktif);
     }
 
     // ---------- Pembantu ----------
@@ -591,8 +640,9 @@ public class MonsterApi : MonoBehaviour
 
     void OnDrawGizmosSelected()
     {
-        // Garis merah = jangkauan asap ke arah kiri
+        // Kotak merah = area kena semburan asap terakhir (saat Play)
+        if (!Application.isPlaying) return;
         Gizmos.color = Color.red;
-        Gizmos.DrawLine(transform.position, transform.position + Vector3.left * (Application.isPlaying ? JangkauanEfektif() : jangkauanAsap));
+        Gizmos.DrawWireCube(sasaranTerakhir + new Vector3(0f, tinggiAreaKena * 0.5f, 0f), new Vector3(radiusAreaKena * 2f, tinggiAreaKena, 0.1f));
     }
 }

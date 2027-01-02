@@ -119,6 +119,37 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
+--- !u!1 &37837927
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 37837928}
+  m_Layer: 0
+  m_Name: TitikMulut
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &37837928
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 37837927}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -34.077164, y: 31.0459, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1660583044}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &72650395
 GameObject:
   m_ObjectHideFlags: 0
@@ -217,6 +248,7 @@ RectTransform:
   - {fileID: 1638250687}
   - {fileID: 414820549}
   - {fileID: 673571798}
+  - {fileID: 1380629965}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -1289,6 +1321,78 @@ MonoBehaviour:
   - {fileID: -2208429311716251338, guid: 438f42b95fbe9bd4790ac17eac2e0298, type: 3}
   - {fileID: 3924708047561005629, guid: 04ed1db4b5055bd4c8357b86f356224d, type: 3}
   sembunyikanSebelumPunyaPistol: 1
+--- !u!1 &1380629964
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1380629965}
+  - component: {fileID: 1380629967}
+  - component: {fileID: 1380629966}
+  m_Layer: 5
+  m_Name: BarDarahMonster
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1380629965
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1380629964}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 1
+  m_Children: []
+  m_Father: {fileID: 72650399}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 1}
+  m_AnchorMax: {x: 0.5, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 1000, y: 150}
+  m_Pivot: {x: 0.5, y: 1}
+--- !u!114 &1380629966
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1380629964}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1344c3c82d62a2a41a3576d8abb8e3ea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.RawImage
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Texture: {fileID: 2800000, guid: d631e3c331ae2cf4c8ee32cac780cbd9, type: 3}
+  m_UVRect:
+    serializedVersion: 2
+    x: 0
+    y: 0
+    width: 1
+    height: 1
+--- !u!222 &1380629967
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1380629964}
+  m_CullTransparentMesh: 1
 --- !u!1 &1382049994
 GameObject:
   m_ObjectHideFlags: 0
@@ -1764,7 +1868,6 @@ GameObject:
   - component: {fileID: 1660583041}
   - component: {fileID: 1660583040}
   - component: {fileID: 1660583045}
-  - component: {fileID: 1660583046}
   m_Layer: 0
   m_Name: Monster Api
   m_TagString: Untagged
@@ -1914,7 +2017,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 6
+  m_SortingOrder: 5
   m_MaskInteraction: 0
   m_Sprite: {fileID: 3615118476663664865, guid: dc8591c263ddb4242b19089212171f6a, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -1942,6 +2045,7 @@ Transform:
   m_Children:
   - {fileID: 1420858118}
   - {fileID: 719819028}
+  - {fileID: 37837928}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1660583045
@@ -1974,27 +2078,29 @@ MonoBehaviour:
   jedaAntarSerangan: 6
   matikanSpawnerTiny: 1
   waktuPersiapanAsap: 1
+  titikMulut: {fileID: 37837928}
+  tundaTickPertama: 0.5
   jumlahTickAsap: 3
   jedaTickAsap: 1
   damagePerTickAsap: 10
-  jangkauanAsap: 9
+  radiusAreaKena: 2
+  tinggiAreaKena: 3
   waktuPemulihanAsap: 0.8
   fpsAsap: 10
   spriteAsapPersiapan:
-  - {fileID: -6575072093929292431, guid: 75a177d377990ef4e91728906c485260, type: 3}
-  - {fileID: -6494153603088310204, guid: 58c0ff71418dd554a86e2032dbdb646c, type: 3}
+  - {fileID: 8315109028451794652, guid: 06d1b7787250090478050a7568945e2f, type: 3}
+  - {fileID: 5734497542393951488, guid: d2f9fa03dea86ed479fe5d485f6d1868, type: 3}
   spriteAsapSembur:
-  - {fileID: -999314837620568332, guid: e44628244aa405c46bc63d8fe9ebed42, type: 3}
-  - {fileID: 4542083085303309726, guid: ea6c7680a6fe4514f97f685aee3db1ba, type: 3}
+  - {fileID: 4338551687756356752, guid: a80526771e208d144a90511e0961e400, type: 3}
   spriteAsapAkhir:
-  - {fileID: -676754163956952244, guid: 3e2ecbb09de0ea14bbeeacde1dee614c, type: 3}
-  - {fileID: -4153892702651368827, guid: a89c3aac240a23144afc0f362db64988, type: 3}
-  titikMulut: {fileID: 0}
-  jangkauanSampaiTepiArena: 1
-  tinggiSemburan: 2.5
+  - {fileID: 764117791462727022, guid: af21d3f5ca67cd24a897aec22d9673ba, type: 3}
+  tebalSemburan: 1.6
+  durasiMasukSemburan: 0.25
+  durasiKeluarSemburan: 0.35
   fpsSemburan: 10
   spriteSemburanMuncul: []
-  spriteSemburanLoop: []
+  spriteSemburanLoop:
+  - {fileID: -8025185901509872651, guid: 45cf3dd825fa3034b8f0bb817cdc1087, type: 3}
   spriteSemburanHilang: []
   urutanLapisanSemburan: 7
   prefabGelombangApi: {fileID: 6841325672904975575, guid: 0aceb754b18ab0e4b8c3db2407afc4c4, type: 3}
@@ -2012,6 +2118,7 @@ MonoBehaviour:
   waktuSebelumTinyPertama: 0.5
   waktuPemulihanPanggil: 1
   hilangSetelahMati: 0
+  kunciPosisi: 1
   tampilkanLog: 1
   saatMulai:
     m_PersistentCalls:
@@ -2019,34 +2126,6 @@ MonoBehaviour:
   saatMati:
     m_PersistentCalls:
       m_Calls: []
---- !u!114 &1660583046
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1660583039}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3c73d59ad27da1f42af6a27e04818c1c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::GelombangApi
-  kecepatan: 4
-  damage: 10
-  umur: 6
-  urutanLapisan: 3
-  fps: 10
-  spriteMuncul:
-  - {fileID: -406558461556056920, guid: cc41995033f60f543bda210017ba1e10, type: 3}
-  - {fileID: -2795686960947395488, guid: 24ef6b6782919ed4ea7406cb6111fcdb, type: 3}
-  spriteJalan:
-  - {fileID: -5483909421242216944, guid: 169519695fba71a4cb40f535546e55af, type: 3}
-  - {fileID: -1087888062611674905, guid: 5039872f82f45364da4d61fd05295ab4, type: 3}
-  - {fileID: 2595285125927934175, guid: 21e41bab684a8ff42a90b63bf341e483, type: 3}
-  spriteHilang:
-  - {fileID: 9022572338925574555, guid: f3ea9775c22bdf34f8bc876b4ba3a126, type: 3}
-  - {fileID: 6988684674315407112, guid: e9861b020196b7349a2ba382e46778f6, type: 3}
-  - {fileID: -3022024159118793525, guid: 0a254b542c88c1a48bbe3cf409d690dc, type: 3}
 --- !u!1 &1666227300
 GameObject:
   m_ObjectHideFlags: 0

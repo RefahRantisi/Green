@@ -56,6 +56,10 @@ public class NyawaPlayer : MonoBehaviour
     // Dipakai TutorialManager: dipanggil setiap kali nyawa Player benar-benar berkurang (bukan ditahan perisai)
     public event System.Action OnKenaDamage;
 
+    // Dipanggil sekali saat nyawa Player habis (dipakai GameOverManager)
+    public event System.Action OnMati;
+    private bool sudahMati;
+
     private SpriteRenderer spriteRenderer;
     private AudioSource audioSource;
     private GerakKarakter gerak;
@@ -130,6 +134,11 @@ public class NyawaPlayer : MonoBehaviour
         if (nyawaSekarang <= 0)
         {
             Debug.Log("Player Kalah (Game Over)!");
+            if (!sudahMati)
+            {
+                sudahMati = true;
+                if (OnMati != null) OnMati();
+            }
         }
         else
         {

@@ -13,6 +13,10 @@ public class PindahSceneLoading : MonoBehaviour
 
     private bool sedangLoading = false;
 
+    // Bisa dipanggil dari UnityEvent di Inspector (misalnya Saat Mati milik Monster Api)
+    public void Buka() { terkunci = false; }
+    public void Kunci() { terkunci = true; }
+
     void OnTriggerEnter2D(Collider2D tabrakan)
     {
         CobaPindah(tabrakan, true);
